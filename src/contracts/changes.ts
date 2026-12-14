@@ -81,7 +81,13 @@ const { shape: changeShape } = changeSchema
 
 /** The diff of one changed file: the change, with its patch or why there is none. */
 export const fileDiffSchema = z.discriminatedUnion("outcome", [
-  z.object({ outcome: z.literal("patch"), ...changeShape, patch: z.string() }),
+  z.object({
+    outcome: z.literal("patch"),
+    ...changeShape,
+    patch: z.string(),
+    /** Last line shown on the new side, present only when the patch may hide trailing lines. */
+    possibleTailAfter: z.number().int().positive().optional(),
+  }),
   z.object({ outcome: z.literal("omitted"), ...changeShape, reason: z.enum(["too_large"]) }),
   z.object({ outcome: z.literal("error"), ...changeShape, message: z.string() }),
 ])

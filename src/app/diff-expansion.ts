@@ -7,6 +7,8 @@ import type { Side } from "../contracts/changes"
 import { toPatchRevision } from "../contracts/patch-revision"
 import { serverContract } from "../contracts/server"
 
+import { hasExpandableTail } from "./expandable-tail"
+
 // The SDK does not tell of these clicks, so the selectors match the markup inside the shadow root of bb's renderer; where they match nothing, the diff stays as it is.
 
 /** Matches a line of bb's diff that stands for unmodified lines, such as "20 unmodified lines". */
@@ -25,11 +27,12 @@ const textSelector = "[data-unmodified-lines]"
 const hoverStyles = new CSSStyleSheet()
 hoverStyles.replaceSync(`${labelSelector}:hover { cursor: pointer; text-decoration: underline; }`)
 
-/** Where a line that stands for unmodified lines is: the shadow root of its diff, and the index of the hunk after it, which the line gets as `data-expand-index`. */
-interface SeparatorPlace {
-  root: ShadowRoot
-  hunkIndex: number
-}
+/**
+ * The separator to click when bb has rendered the full texts.
+ * `hunkIndex` is the index of the following hunk, which bb uses as `data-expand-index`.
+ * For the trailing separator, `after` is the last line the patch shows on the new side.
+ */
+type SeparatorPlace = { root: ShadowRoot; hunkIndex: number } | { root: ShadowRoot; after: number }
 
 /** Returns the index of the hunk after `separator`, a line that bb cannot expand yet: such a line stands before each hunk, except the first one when it starts at the start of the file. */
 function toHunkIndex(separator: Element) {
@@ -40,14 +43,21 @@ function toHunkIndex(separator: Element) {
   return separators.indexOf(separator) + (isBeforeFirstHunk ? 0 : 1)
 }
 
-/** Clicks the line before the hunk `hunkIndex` of the diff in `root`, as bb's diff expects from the user; returns false while bb cannot expand it yet. */
-function expandSeparator({ root, hunkIndex }: SeparatorPlace) {
+/**
+ * Replays the click once bb has replaced the patch-only separators with expandable ones.
+ * Returns false while the observer should keep waiting for bb to render them.
+ */
+function expandSeparator(place: SeparatorPlace) {
+  const { root } = place
   if (root.querySelector(collapsedSelector) !== null) return false
-  // bb shows a single unmodified line itself, so the line that stood for it may be gone.
-  root
-    .querySelector(`${separatorSelector}[data-expand-index="${hunkIndex}"]`)
+  const target =
+    "after" in place ? "[data-separator-last]" : `[data-expand-index="${place.hunkIndex}"]`
+  const text = root
+    .querySelector(`${separatorSelector}${target}`)
     ?.querySelector<HTMLElement>(textSelector)
-    ?.click()
+  // A change at the start can leave no separator at all until bb renders the texts.
+  if (!text && "after" in place) return false
+  text?.click()
   return true
 }
 
@@ -95,15 +105,21 @@ export function useDiffExpansion({
 
   useEffect(() => {
     if (texts !== undefined) {
-      if (clicked.current === null) return
+      const place = clicked.current
+      if (place === null) return
+      // At EOF there is no separator to replay, and bb shows a single remaining line directly.
+      if ("after" in place && !hasExpandableTail(texts.new.content, place.after)) {
+        clicked.current = null
+        return
+      }
       const expand = () => {
-        if (clicked.current === null || !expandSeparator(clicked.current)) return
+        if (!expandSeparator(place)) return
         clicked.current = null
         observer.disconnect()
       }
       // bb's diff takes a while to show the texts, since it highlights them in a worker first.
       const observer = new MutationObserver(expand)
-      observer.observe(clicked.current.root, { childList: true, subtree: true })
+      observer.observe(place.root, { childList: true, subtree: true })
       expand()
       return () => observer.disconnect()
     }
@@ -120,8 +136,18 @@ export function useDiffExpansion({
     }
   }, [texts, failure, error, isFetching])
 
+  function requestExpansion(place: SeparatorPlace) {
+    clicked.current = place
+    if (isRequested) void refetch()
+    else setIsRequested(true)
+  }
+
   return {
     texts,
+    onTailClick: (event: MouseEvent<HTMLButtonElement>, after: number) => {
+      const root = event.currentTarget.parentElement?.querySelector("diffs-container")?.shadowRoot
+      if (root) requestExpansion({ root, after })
+    },
     handlers: {
       onClick: (event: MouseEvent) => {
         const path = event.nativeEvent.composedPath()
@@ -136,12 +162,10 @@ export function useDiffExpansion({
           if (text !== null && !path.includes(text)) text.click()
           return
         }
-        clicked.current = {
+        requestExpansion({
           root: separator.getRootNode() as ShadowRoot,
           hunkIndex: toHunkIndex(separator),
-        }
-        if (isRequested) void refetch()
-        else setIsRequested(true)
+        })
       },
       onPointerMove: (event: PointerEvent) => {
         const root = event.nativeEvent

@@ -14,6 +14,9 @@ export const maxDiffFiles = 200
 /** How many git processes one diff request runs at a time. */
 const concurrency = 8
 
+/** The number of context lines requested from git and used to detect a possibly hidden tail. */
+const contextLines = 3
+
 const diffOptions = [
   "--no-color",
   "--no-ext-diff",
@@ -71,8 +74,9 @@ function toDiffArgs(side: Side, change: Change, extent: DiffExtent) {
     // Detects the rename that the status reported, so the patch shows it rather than a deletion and an addition.
     ...(change.kind === "renamed" ? ["-M"] : []),
     ...diffOptions,
-    // More lines than a diff within the budget can have, since each takes at least a byte.
-    ...(extent === "whole" ? [`--unified=${maxDiffJsonBytes}`] : []),
+    // Overrides `diff.context` so `findPossibleTailAfter` knows how many lines git tried to include.
+    // For the whole file, requests more lines than fit in the budget, since each takes at least a byte.
+    `--unified=${extent === "whole" ? maxDiffJsonBytes : contextLines}`,
     "--",
     // A copy's own diff is its addition: with its source in the pathspec, git would also print the source's unrelated changes.
     ...toPathspecs(change),
@@ -107,7 +111,7 @@ export async function readFileDiff(
       if (pick.outcome === "missing") {
         return { outcome: "error", ...change, message: "git did not show this rename on its own." }
       }
-      return toPatchDiff(change, pick.patch)
+      return toPatchDiff(change, pick.patch, extent)
     }
     const patch = await runGit(root, args, {
       signal,
@@ -119,7 +123,7 @@ export async function readFileDiff(
     if (change.kind === "untracked" && patch === "") {
       return { outcome: "error", ...change, message: "The untracked file could not be read." }
     }
-    return toPatchDiff(change, patch)
+    return toPatchDiff(change, patch, extent)
   } catch (error) {
     if (error instanceof GitOutputTooLargeError)
       return { outcome: "omitted", ...change, reason: "too_large" }
@@ -128,9 +132,28 @@ export async function readFileDiff(
   }
 }
 
+/** The last line shown on the new side when there may be more lines after it. */
+function findPossibleTailAfter(patch: string) {
+  // A shorter run of context, or a no-newline marker, proves that git reached EOF.
+  let end = patch.length - 1
+  for (let i = 0; i < contextLines; i++) {
+    end = patch.lastIndexOf("\n", end - 1)
+    if (end < 0 || patch[end + 1] !== " ") return
+  }
+  const last = patch.lastIndexOf("\n@@ ", end)
+  // A multi-file patch has no single pair of texts for bb to expand.
+  if (last < 0 || patch.includes("\ndiff --git ")) return
+  const range = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/.exec(patch.slice(last + 1))
+  if (range) return Number(range[1]) + Number(range[2] ?? 1) - 1
+}
+
 /** The diff of `change` with `patch`, or its omission when the diff exceeds the JSON budget. */
-function toPatchDiff(change: Change, patch: string): FileDiff {
+function toPatchDiff(change: Change, patch: string, extent: DiffExtent): FileDiff {
   const diff: FileDiff = { outcome: "patch", ...change, patch }
+  if (extent === "changes") {
+    const lastLine = findPossibleTailAfter(patch)
+    if (lastLine !== undefined) diff.possibleTailAfter = lastLine
+  }
   // JSON escaping can make a patch several times larger than its bytes.
   return measureDiff(diff) > maxDiffJsonBytes
     ? { outcome: "omitted", ...change, reason: "too_large" }

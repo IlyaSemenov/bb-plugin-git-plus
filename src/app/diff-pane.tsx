@@ -193,6 +193,7 @@ function FileDiffView({
     path: file.path,
     patch: file.outcome === "patch" ? file.patch : null,
   })
+  const possibleTailAfter = file.outcome === "patch" ? file.possibleTailAfter : undefined
   const isCopied = headers.copiedPaths.has(file.path)
   // `bdi dir="ltr"` keeps the path left to right inside the right-to-left element of `pathClass`.
   const path = <bdi dir="ltr">{file.path}</bdi>
@@ -247,6 +248,17 @@ function FileDiffView({
             experimental_fullFileContents={expansion.texts}
             className={view.diffFontSize === defaultDiffFontSize ? undefined : zoomedDiffClass}
           />
+          {/* bb can show the trailing separator itself only after it has both texts. */}
+          {possibleTailAfter !== undefined && expansion.texts === undefined && (
+            <button
+              type="button"
+              tabIndex={-1}
+              className="block w-full cursor-pointer bg-surface-raised px-3 py-1 text-left font-mono text-xs text-muted-foreground hover:underline"
+              onClick={event => expansion.onTailClick(event, possibleTailAfter)}
+            >
+              Show remaining lines
+            </button>
+          )}
         </div>
       ) : file.outcome === "omitted" ? (
         <p className="px-3 py-2 text-xs text-muted-foreground">The diff is too large to show.</p>

@@ -29,7 +29,7 @@
 
 - [Ordering the changes](ui/change-order.md): the lists' tree order, directories first, for the diffs too, rather than the order of `git status`.
 - [Showing the original path of a renamed or copied file](ui/original-path.md): a line of its own under the path in the header of the file's diff, rather than after the file's name in the list, or above or beside the path in the header.
-- [Expanding the unmodified lines of a diff](ui/diff-expansion.md): loading the whole file on the first click on a separator in bb's diff renderer, rather than with every diff or through a button of the plugin's own.
+- [Expanding the unmodified lines of a diff](ui/diff-expansion.md): loading the whole file on a click on a separator or on "Show remaining lines", rather than with every diff or through a button in the header.
 - [Sizing the diff's text](ui/diff-font-size.md): bb's diff renderer's own CSS custom properties, which the SDK does not offer, rather than no zoom or a zoom of the whole pane.
 - [Laying out a wide tab](ui/wide-layout.md): the lists beside the diff when the tab is wide, such as bb's full-screen panel, with <kbd>F</kbd> to switch, rather than a full-screen overlay of the plugin's own.
 - [Showing bb's tooltips](ui/bb-tooltips.md): bb's tooltip component, vendored from its plugin registry, rather than the browser's `title` tooltips or a tooltip of the plugin's own.

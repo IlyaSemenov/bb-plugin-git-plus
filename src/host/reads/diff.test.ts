@@ -22,6 +22,54 @@ describe("readDiffs", () => {
     repository.remove()
   })
 
+  describe("possible tail", () => {
+    test("uses three context lines even when diff.context is zero", async () => {
+      repository.git(["config", "diff.context", "0"])
+      const lines = Array.from({ length: 115 }, (_, index) => `line ${index}\n`)
+      repository.write("queries.md", lines.join(""))
+      repository.git(["add", "."])
+      lines.splice(83, 0, "added\n".repeat(14))
+      repository.write("queries.md", lines.join(""))
+      const { files } = await readDiffs(repository.root, "unstaged", [
+        { path: "queries.md", kind: "modified" },
+      ])
+      expect(files).toMatchObject([{ possibleTailAfter: 100 }])
+    })
+
+    test("uses the last hunk of a staged patch even when the working file differs", async () => {
+      const lines = Array.from({ length: 20 }, (_, index) => `line ${index}`)
+      repository.write("file", lines.join("\n"))
+      repository.git(["add", "."])
+      repository.git(["commit", "--quiet", "-m", "initial"])
+      lines[0] = "start"
+      lines[12] = "middle"
+      repository.write("file", lines.join("\n"))
+      repository.git(["add", "."])
+      repository.write("file", "other")
+      const { files } = await readDiffs(repository.root, "staged", [
+        { path: "file", kind: "modified" },
+      ])
+      expect(files).toMatchObject([{ possibleTailAfter: 16 }])
+    })
+
+    test.each([
+      ["", undefined],
+      ["one\ntwo\n", undefined],
+      ["one\ntwo\nthree", undefined],
+      ["one\ntwo\nthree\n", 4],
+      ["one\n\nthree\nfour\n", 4],
+    ])("offers to load a possible tail for context %j", async (tail, expected) => {
+      repository.write("file", `old\n${tail}`)
+      repository.git(["add", "."])
+      repository.write("file", `new\n${tail}`)
+      const { files } = await readDiffs(repository.root, "unstaged", [
+        { path: "file", kind: "modified" },
+      ])
+      const file = files[0]
+      expect(file.outcome === "patch" && file.possibleTailAfter).toBe(expected)
+    })
+  })
+
   test("reads an untracked file named -", async () => {
     repository.write("-", "dash\n")
     const { files } = await readDiffs(repository.root, "unstaged", [
