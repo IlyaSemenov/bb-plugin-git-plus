@@ -1,9 +1,9 @@
-# Git Sieve for bb
+# Git Plus for bb
 
-Git Sieve is a keyboard-first code review plugin for [bb](https://getbb.app), an agentic IDE for running coding agents.
-Review your agent's changes as it works, right alongside the conversation: stage what you approve with a keypress, and see what still needs review.
+Git Plus is a keyboard-first Git client for [bb](https://getbb.app), an agentic IDE for running coding agents.
+Review your agent's changes as it works, right alongside the conversation: stage what you approve with a keypress, see what still needs review, and commit and push without leaving the thread.
 
-![Git Sieve beside a thread: the Unstaged and Staged lists above the diff of the selected file](screenshots/review.png)
+![Git Plus beside a thread: the Unstaged and Staged lists above the diff of the selected file](screenshots/review.png)
 
 Staged means approved, and Unstaged shows what is left to review.
 Unlike marking a file as viewed, staging keeps a copy of the file as you staged it: when the agent edits it again, Unstaged shows only what changed since then.
@@ -15,21 +15,21 @@ Ask the agent not to stage or commit on its own, or its changes skip your review
 ## Install
 
 ```sh
-bb plugin install git-sieve
+bb plugin install git-plus
 ```
 
-Or install it from its page on the [bb plugin marketplace](https://getbb.app/marketplace/git-sieve).
+Or install it from its page on the [bb plugin marketplace](https://getbb.app/marketplace/git-plus).
 
-Git Sieve requires bb 0.51 or newer.
+Git Plus requires bb 0.51 or newer.
 It works with threads on remote machines too: Git runs on the machine that holds the thread's workspace.
 
 ## Usage
 
-Press <kbd>⌘G</kbd> (<kbd>Ctrl+G</kbd> on Windows and Linux) in a thread to open the Git Sieve tab of its side panel, or click its funnel icon in the tab strip.
-If the tab is open, the shortcut focuses Git Sieve.
-If Git Sieve already has focus, it closes the side panel.
+Press <kbd>⌘G</kbd> (<kbd>Ctrl+G</kbd> on Windows and Linux) in a thread to open the Git tab of its side panel, or click its icon in the tab strip.
+If the tab is open, the shortcut focuses Git Plus.
+If Git Plus already has focus, it closes the side panel.
 The tab appears in every thread whose workspace is a Git repository.
-To use another shortcut, rebind "Git Sieve: toggle" in Settings → Keyboard.
+To use another shortcut, rebind "Toggle Git" in Settings → Keyboard.
 
 In Changes, with the lists above the diff, the tab has these parts:
 
@@ -112,4 +112,4 @@ Git cannot ask for a password or a passphrase here: set up a credential helper o
 
 ## Settings
 
-In Settings → Plugins → Git Sieve, turn on **Refresh every 10 seconds while the tab shows** to pick up edits under paths that bb does not watch, at the cost of running git every 10 seconds even when nothing changed.
+In Settings → Plugins → Git Plus, turn on **Refresh every 10 seconds while the tab shows** to pick up edits under paths that bb does not watch, at the cost of running git every 10 seconds even when nothing changed.

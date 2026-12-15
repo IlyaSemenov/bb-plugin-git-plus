@@ -1,4 +1,4 @@
-// What keys do anywhere in the Git Sieve app: those of the diff view, the layout, the diff's scroll, the commit panel and the log, rather than of the active list.
+// What keys do anywhere in the Git Plus app: those of the diff view, the layout, the diff's scroll, the commit panel and the log, rather than of the active list.
 
 import { experimental_matchesShortcutKey } from "@get-bb/plugin-sdk/app"
 

@@ -4,7 +4,7 @@ import type { BbPluginApi } from "@get-bb/plugin-sdk"
 
 import { serverContract, toChangesTag } from "../contracts/server"
 
-import type { SieveSettings } from "./settings"
+import type { GitPlusSettings } from "./settings"
 
 /** The kinds of environment change that can change its git status or diffs; bb reports edits of the working tree and the index as `work-status-changed`. */
 const workspaceChangeKinds: ReadonlySet<string> = new Set([
@@ -25,7 +25,7 @@ export const pollIntervalMs = 10_000
  */
 export async function refreshOnWorkspaceChanges(
   bb: Pick<BbPluginApi, "sdk" | "rpc" | "onDispose">,
-  settings: SieveSettings,
+  settings: GitPlusSettings,
 ) {
   // Read first, so that a failure leaves nothing subscribed.
   let isPolling = (await settings.get()).pollWhileOpen

@@ -1,8 +1,8 @@
 {
-  "name": "bb-plugin-git-sieve",
+  "name": "bb-plugin-git-plus",
   "version": "1.2.0",
   "private": true,
-  "description": "Plugin for the bb agentic IDE: review your agent's changes as it works, stage what you approve with a keypress, and see what's left to review.",
+  "description": "Plugin for the bb agentic IDE: a keyboard-first Git client to review your agent's changes as it works, stage what you approve with a keypress, and commit and push without leaving the thread.",
   "keywords": [
     "bb-plugin",
     "code-review",
@@ -10,13 +10,13 @@
     "git",
     "staging"
   ],
-  "homepage": "https://github.com/IlyaSemenov/bb-plugin-git-sieve#readme",
-  "bugs": "https://github.com/IlyaSemenov/bb-plugin-git-sieve/issues",
+  "homepage": "https://github.com/IlyaSemenov/bb-plugin-git-plus#readme",
+  "bugs": "https://github.com/IlyaSemenov/bb-plugin-git-plus/issues",
   "license": "MIT",
   "author": "Ilya Semenov",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/IlyaSemenov/bb-plugin-git-sieve.git"
+    "url": "git+https://github.com/IlyaSemenov/bb-plugin-git-plus.git"
   },
   "type": "module",
   "scripts": {
@@ -51,10 +51,13 @@
     "bbPluginSdk": ">=0.6.216"
   },
   "bb": {
-    "name": "Git Sieve",
-    "description": "Review your agent's changes as it works. Stage what you approve with a keypress and see what's left to review.",
+    "name": "Git Plus",
+    "description": "Review your agent's changes as it works. Stage what you approve with a keypress, and commit and push without leaving the thread.",
     "branding": {
-      "icon": "Filter"
+      "icon": "./icons/git-plus.svg",
+      "experimental_icons": {
+        "git-plus": "./icons/git-plus.svg"
+      }
     },
     "server": "./src/server/entry.ts",
     "app": "./src/app/entry.tsx",

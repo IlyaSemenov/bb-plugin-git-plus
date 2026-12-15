@@ -45,14 +45,14 @@ function toDiffFontStyle(size: number) {
   if (size === defaultDiffFontSize) return undefined
   // bb's diffs have a line height of 1.5 times their font size.
   return {
-    "--git-sieve-diff-font-size": `${size}px`,
-    "--git-sieve-diff-line-height": `${Math.round(size * 1.5)}px`,
+    "--git-plus-diff-font-size": `${size}px`,
+    "--git-plus-diff-line-height": `${Math.round(size * 1.5)}px`,
   } as CSSProperties
 }
 
 /** The class of a zoomed diff, which sets the size on every element inside it, since bb's diff sets its own in the inline style of an inner element, hence `!important`. */
 const zoomedDiffClass =
-  "**:[--diffs-font-size:var(--git-sieve-diff-font-size)]! **:[--diffs-line-height:var(--git-sieve-diff-line-height)]!"
+  "**:[--diffs-font-size:var(--git-plus-diff-font-size)]! **:[--diffs-line-height:var(--git-plus-diff-line-height)]!"
 
 /** The source of full file texts for expanding the current comparison. */
 type ExpansionSource = Pick<DiffPaneProps, "environmentId" | "enabled"> & {

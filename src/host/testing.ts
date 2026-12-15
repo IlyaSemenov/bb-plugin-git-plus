@@ -19,7 +19,7 @@ export interface TestRepository {
 
 /** Creates a temporary git repository, named `name` inside a fresh temporary directory. */
 export function createTestRepository(name = "repository"): TestRepository {
-  const parent = realpathSync(mkdtempSync(join(tmpdir(), "git-sieve-")))
+  const parent = realpathSync(mkdtempSync(join(tmpdir(), "git-plus-")))
   const root = join(parent, name)
   mkdirSync(root)
   const git = (args: readonly string[], input?: string | Buffer) =>

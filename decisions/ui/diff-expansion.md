@@ -7,17 +7,17 @@ bb's diff can expand unmodified lines only with the whole text of both sides of 
 
 ## Chosen design
 
-- Git Sieve initially loads just the patch.
+- Git Plus initially loads just the patch.
   It finds bb's separators by the `data-separator` attribute in the shadow root of bb's renderer.
   It underlines a separator under the pointer, as bb does once it can expand it.
-- If bb still shows a separator after rendering the texts, Git Sieve replays the click to expand the lines.
+- If bb still shows a separator after rendering the texts, Git Plus replays the click to expand the lines.
 - The patch gives the lines before and between hunks but no file length.
-  Git Sieve overrides `diff.context` with three lines so the host knows how much context git tried to include.
+  Git Plus overrides `diff.context` with three lines so the host knows how much context git tried to include.
   Fewer trailing context lines or a missing final newline prove that the patch reaches the end.
-- With three newline-terminated lines of trailing context, Git Sieve offers "Show remaining lines" and sends the last line number shown on the new side with the patch.
+- With three newline-terminated lines of trailing context, Git Plus offers "Show remaining lines" and sends the last line number shown on the new side with the patch.
   When the texts arrive, that number tells whether to replay the click on bb's `data-separator-last` inside `diffs-container`.
   If the file ends there, nothing remains to expand.
-  bb shows a single remaining line directly, so Git Sieve replays the click only for two or more remaining lines.
+  bb shows a single remaining line directly, so Git Plus replays the click only for two or more remaining lines.
 - The host takes both texts from one `git diff` of the whole file, so that they match the patch, as bb requires, whatever the line endings, the filters, or a rename.
 - The texts and the patch refresh apart, so the diff takes the texts only when the `index` line of both `git diff` outputs is the same: bb checks only the lines of the hunks, and can fail on texts with lines added after the last one.
 

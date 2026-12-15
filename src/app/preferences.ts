@@ -1,10 +1,9 @@
-// The view preferences of Git Sieve, which the browser keeps across sessions and every Sieve tab shares.
+// The view preferences of Git Plus, which the browser keeps across sessions and every Git tab shares.
 
 import { useSyncExternalStore } from "react"
 import * as z from "zod"
 
-/** The prefix of the keys of the preferences in the browser's local storage, one key for each. */
-const storagePrefix = "git-sieve:"
+import { toStorageKey, toStorageKeyPrefix } from "./storage-key"
 
 /** The bounds of a share of the room that two parts divide, such as the lists and the diff, so that neither disappears. */
 export const shareBounds = { min: 0.15, max: 0.85 } as const
@@ -50,7 +49,7 @@ const preferencesSchema = z.object({
     .catch(defaultDiffFontSize),
 })
 
-/** The view preferences of Git Sieve. */
+/** The view preferences of Git Plus. */
 export type Preferences = z.infer<typeof preferencesSchema>
 
 /** The preferences that toggle how the diff shows. */
@@ -112,7 +111,7 @@ const listeners = new Set<() => void>()
 /** Reads the stored preferences, with the changes that this window could not store over them. */
 function readStored(): Preferences {
   return {
-    ...parsePreferences(name => localStorage.getItem(storagePrefix + name)),
+    ...parsePreferences(name => localStorage.getItem(toStorageKey("preferences", name))),
     ...unsaved,
   }
 }
@@ -132,7 +131,7 @@ function refresh() {
 }
 
 function onStorage(event: StorageEvent) {
-  if (event.key === null || event.key.startsWith(storagePrefix)) refresh()
+  if (event.key === null || event.key.startsWith(toStorageKeyPrefix("preferences"))) refresh()
 }
 
 /** Calls `listener` when the view preferences change, here or in another window, until the returned function stops it. */
@@ -154,7 +153,7 @@ export function usePreferences() {
   return useSyncExternalStore(subscribePreferences, getPreferences)
 }
 
-/** Changes the view preferences of every Sieve tab and stores those that change, each under its own key. */
+/** Changes the view preferences of every Git tab and stores those that change, each under its own key. */
 export function updatePreferences(change: Partial<Preferences>) {
   const previous = getPreferences()
   const next = { ...previous, ...change }
@@ -163,7 +162,7 @@ export function updatePreferences(change: Partial<Preferences>) {
   current = next
   for (const name of changed) {
     try {
-      localStorage.setItem(storagePrefix + name, JSON.stringify(next[name]))
+      localStorage.setItem(toStorageKey("preferences", name), JSON.stringify(next[name]))
       delete unsaved[name]
     } catch {
       Object.assign(unsaved, { [name]: next[name] })
@@ -172,7 +171,7 @@ export function updatePreferences(change: Partial<Preferences>) {
   for (const listener of listeners) listener()
 }
 
-/** Zooms the diff of every Sieve tab by `zoom`. */
+/** Zooms the diff of every Git tab by `zoom`. */
 export function zoomDiff(zoom: DiffZoom) {
   updatePreferences({ diffFontSize: toZoomedFontSize(getPreferences().diffFontSize, zoom) })
 }

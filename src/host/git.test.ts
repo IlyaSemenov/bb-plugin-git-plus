@@ -39,7 +39,7 @@ describe("runGit", () => {
   test.skipIf(process.platform === "win32")(
     "stops the processes that git started when the signal aborts",
     async () => {
-      const directory = mkdtempSync(join(tmpdir(), "git-sieve-stop-"))
+      const directory = mkdtempSync(join(tmpdir(), "git-plus-stop-"))
       try {
         const controller = new AbortController()
         // A process of the alias's shell that outlives git and the shell when only they stop, as a test run of a hook does; it writes its id once it runs.
@@ -93,7 +93,7 @@ describe("findRepositoryRoot", () => {
   })
 
   test("returns null outside a repository", async () => {
-    const outside = mkdtempSync(join(tmpdir(), "git-sieve-outside-"))
+    const outside = mkdtempSync(join(tmpdir(), "git-plus-outside-"))
     try {
       expect(await findRepositoryRoot(outside)).toBeNull()
     } finally {

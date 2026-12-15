@@ -1,32 +1,32 @@
-// The bb frontend entry of Git Sieve: registers the Git Sieve tab and the command that toggles it.
+// The bb frontend entry of Git Plus: registers the Git tab and the command that toggles it.
 
 import { definePluginApp } from "@get-bb/plugin-sdk/app"
 
-import { focusSieve, isSieveFocused } from "./bb/focus"
-import { isSieveTabListed, isSieveTabShowing, SieveTab, sieveTabRef } from "./bb/tab"
-import { useIsSieveTabVisible } from "./bb/tab-visibility"
+import { focusGitTab, isGitTabFocused } from "./bb/focus"
+import { GitTab, gitTabRef, isGitTabListed, isGitTabShowing } from "./bb/tab"
+import { useIsGitTabVisible } from "./bb/tab-visibility"
 
 export default definePluginApp(app => {
   app.slots.experimental_tab({
-    ...sieveTabRef,
-    title: "Git Sieve",
-    icon: "Filter",
+    ...gitTabRef,
+    title: "Git",
+    icon: "git-plus/git-plus",
     layout: "flush",
-    useVisible: useIsSieveTabVisible,
-    component: SieveTab,
+    useVisible: useIsGitTabVisible,
+    component: GitTab,
   })
 
   app.commands.register({
-    id: "toggle-sieve",
-    title: "Git Sieve: toggle",
+    id: "toggle",
+    title: "Toggle Git",
     defaultShortcut: { key: "g", mod: true },
-    isAvailable: ({ panel }) => isSieveTabListed(panel),
+    isAvailable: ({ panel }) => isGitTabListed(panel),
     run: ({ panel, threadId }) => {
-      if (threadId !== null && isSieveTabShowing(panel) && !isSieveFocused(threadId)) {
-        focusSieve(threadId)
+      if (threadId !== null && isGitTabShowing(panel) && !isGitTabFocused(threadId)) {
+        focusGitTab(threadId)
         return
       }
-      panel.toggleTab({ tab: sieveTabRef })
+      panel.toggleTab({ tab: gitTabRef })
     },
   })
 })

@@ -1,4 +1,4 @@
-# bb-plugin-git-sieve Agent Guide
+# bb-plugin-git-plus Agent Guide
 
 ## Overview
 

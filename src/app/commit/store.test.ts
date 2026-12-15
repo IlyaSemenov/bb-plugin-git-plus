@@ -37,7 +37,7 @@ afterEach(() => {
 describe("draft storage", () => {
   test("starts a review with the draft and the dropped amend that the browser stored, as after a reload", () => {
     const draft = { ...emptyCommitDraft, subject: "Add stored" }
-    storage.items.set("git-sieve-draft:stored-1", JSON.stringify({ draft, isAmendDropped: true }))
+    storage.items.set("git-plus:draft:stored-1", JSON.stringify({ draft, isAmendDropped: true }))
     const { draft: restored, isAmendDropped } = getCommitState("stored-1")
     expect({ restored, isAmendDropped }).toEqual({ restored: draft, isAmendDropped: true })
   })
@@ -45,12 +45,12 @@ describe("draft storage", () => {
   test("stores each change of the draft, and forgets it once it commits", async () => {
     const draft = { ...emptyCommitDraft, subject: "Add e" }
     updateCommitState("stored-2", () => ({ draft }))
-    const stored = storage.items.get("git-sieve-draft:stored-2")
+    const stored = storage.items.get("git-plus:draft:stored-2")
     const commit = deferCommit()
     const running = runCommit("stored-2", commit.send)
     commit.settle({ outcome: "committed" })
     await running
-    expect({ stored, after: storage.items.has("git-sieve-draft:stored-2") }).toEqual({
+    expect({ stored, after: storage.items.has("git-plus:draft:stored-2") }).toEqual({
       stored: JSON.stringify({ draft, isAmendDropped: false }),
       after: false,
     })
@@ -64,11 +64,11 @@ describe("draft storage", () => {
       draft: { ...emptyCommitDraft, subject: "Add i" },
       isAmendDropped: false,
     })
-    storage.items.set("git-sieve-draft:stored-4", newer)
+    storage.items.set("git-plus:draft:stored-4", newer)
     dropStaleCommitAmend("stored-4", last)
     expect({
       isAmendDropped: getCommitState("stored-4").isAmendDropped,
-      stored: storage.items.get("git-sieve-draft:stored-4"),
+      stored: storage.items.get("git-plus:draft:stored-4"),
     }).toEqual({ isAmendDropped: true, stored: newer })
   })
 
@@ -80,10 +80,10 @@ describe("draft storage", () => {
       draft: { ...emptyCommitDraft, subject: "Add g" },
       isAmendDropped: false,
     })
-    storage.items.set("git-sieve-draft:stored-3", newer)
+    storage.items.set("git-plus:draft:stored-3", newer)
     commit.settle({ outcome: "committed" })
     await running
-    expect(storage.items.get("git-sieve-draft:stored-3")).toBe(newer)
+    expect(storage.items.get("git-plus:draft:stored-3")).toBe(newer)
   })
 })
 

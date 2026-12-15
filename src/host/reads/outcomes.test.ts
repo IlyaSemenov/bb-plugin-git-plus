@@ -353,7 +353,7 @@ describe("git reads", () => {
     })
 
     test("reports a directory outside a repository", async () => {
-      const outside = mkdtempSync(join(tmpdir(), "git-sieve-outside-"))
+      const outside = mkdtempSync(join(tmpdir(), "git-plus-outside-"))
       try {
         expect(await readDiffsOutcome(outside, "unstaged", ["a"])).toEqual({
           outcome: "not_git_repo",

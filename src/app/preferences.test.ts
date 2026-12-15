@@ -124,7 +124,7 @@ describe("updatePreferences", () => {
   }
 
   const readStored = (stored: Map<string, string>) =>
-    parsePreferences(name => stored.get(`git-sieve:${name}`) ?? null)
+    parsePreferences(name => stored.get(`git-plus:preferences:${name}`) ?? null)
 
   /** Stubs the window's events, and returns a function that fires a `storage` event of `key`, as a change in another window does. */
   function stubWindowEvents() {
@@ -167,7 +167,7 @@ describe("updatePreferences", () => {
     const preferences = await openWindow()
     preferences.subscribePreferences(() => {})()
     expect(preferences.getPreferences().split).toBe(false)
-    stored.set("git-sieve:split", "true")
+    stored.set("git-plus:preferences:split", "true")
     const stop = preferences.subscribePreferences(() => {})
     expect(preferences.getPreferences().split).toBe(true)
     stop()
@@ -181,7 +181,7 @@ describe("updatePreferences", () => {
     const listener = vi.fn()
     const stop = preferences.subscribePreferences(listener)
     preferences.toggleDiffView("split")
-    fireStorage("git-sieve:split", "false")
+    fireStorage("git-plus:preferences:split", "false")
     expect({
       split: preferences.getPreferences().split,
       notifications: listener.mock.calls.length,
@@ -203,8 +203,8 @@ describe("updatePreferences", () => {
     preferences.toggleDiffView("wrap")
     listener.mockClear()
     isFull = false
-    stored.set("git-sieve:split", "true")
-    fireStorage("git-sieve:split", "true")
+    stored.set("git-plus:preferences:split", "true")
+    fireStorage("git-plus:preferences:split", "true")
     expect({
       preferences: preferences.getPreferences(),
       notifications: listener.mock.calls.length,

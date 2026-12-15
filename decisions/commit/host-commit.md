@@ -1,6 +1,6 @@
 # Committing with git on the host
 
-The commit panel commits the index with `git commit` on the machine of the thread's workspace, through Git Sieve's own host entry.
+The commit panel commits the index with `git commit` on the machine of the thread's workspace, through Git Plus's own host entry.
 
 ## Chosen design
 

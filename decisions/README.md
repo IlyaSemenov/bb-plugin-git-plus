@@ -11,7 +11,7 @@
 
 ## Preferences
 
-- [Keeping the view preferences in the browser](preferences/browser-storage.md): the browser's local storage, shared by every Sieve tab, rather than the plugin's storage on the bb server.
+- [Keeping the view preferences in the browser](preferences/browser-storage.md): the browser's local storage, shared by every Git tab, rather than the plugin's storage on the bb server.
 
 ## Preview
 

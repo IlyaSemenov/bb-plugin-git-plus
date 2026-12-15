@@ -1,4 +1,4 @@
-// The bb host entry of Git Sieve: serves the host contract on the machine of a thread's environment.
+// The bb host entry of Git Plus: serves the host contract on the machine of a thread's environment.
 
 import { experimental_defineHostEntry } from "@get-bb/plugin-sdk/host"
 

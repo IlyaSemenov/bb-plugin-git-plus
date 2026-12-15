@@ -28,11 +28,11 @@ test("remembers As configured over an earlier way to reconcile", () => {
 })
 
 test("reads the stored JSON of the environment's key, and an invalid value as none", () => {
-  storage.items.set("git-sieve-sync-reconcile:env-1", JSON.stringify("rebase"))
+  storage.items.set("git-plus:sync-reconcile:env-1", JSON.stringify("rebase"))
   expect(readRememberedReconcile("env-1")).toBe("rebase")
-  storage.items.set("git-sieve-sync-reconcile:env-1", JSON.stringify("squash"))
+  storage.items.set("git-plus:sync-reconcile:env-1", JSON.stringify("squash"))
   expect(readRememberedReconcile("env-1")).toBeNull()
-  storage.items.set("git-sieve-sync-reconcile:env-1", "{")
+  storage.items.set("git-plus:sync-reconcile:env-1", "{")
   expect(readRememberedReconcile("env-1")).toBeNull()
 })
 

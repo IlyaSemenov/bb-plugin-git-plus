@@ -1,12 +1,12 @@
 Review your agent's changes as it works, right alongside the conversation, and stage each one you approve with a single keypress. Staged means approved and Unstaged holds what is left, so AI slop doesn't slip into your commits unnoticed. When something needs work, ask the agent to fix it on the spot and review the updated diff.
 
-Unlike marking a file as viewed, staging keeps a copy of the file as you staged it: if the agent edits it again, Unstaged shows only what changed since then. You can approve a whole directory at once, unstage anything to look at it again, and commit what you staged.
+Unlike marking a file as viewed, staging keeps a copy of the file as you staged it: if the agent edits it again, Unstaged shows only what changed since then. You can approve a whole directory at once, unstage anything to look at it again, commit what you staged, and push it.
 
 Inspired by the staging workflow of [Fork](https://git-fork.com/), the Git client for macOS and Windows.
 
 ## What you get
 
-- A **Git Sieve** tab in the side panel of every thread with a Git workspace, toggled with `⌘G` on macOS or `Ctrl+G` on Windows and Linux.
+- A **Git** tab in the side panel of every thread with a Git workspace, toggled with `⌘G` on macOS or `Ctrl+G` on Windows and Linux.
 - Two file trees, **Unstaged** and **Staged**. A partly staged file appears in both, each with its own part of the change.
 - The diff of the selected files and directories.
 - Fetch, Pull, and Push buttons above the lists. Pull and Push show how many commits the branch is behind and ahead of its upstream.

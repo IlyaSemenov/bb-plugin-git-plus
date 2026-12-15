@@ -24,7 +24,7 @@ beforeEach(() => {
   remote.git(["commit", "--quiet", "--allow-empty", "--message=Base"])
   // Lets pushes update the branch that the remote has checked out, whose history the tests read.
   remote.git(["config", "receive.denyCurrentBranch", "ignore"])
-  clones = realpathSync(mkdtempSync(join(tmpdir(), "git-sieve-clones-")))
+  clones = realpathSync(mkdtempSync(join(tmpdir(), "git-plus-clones-")))
 })
 
 afterEach(() => {

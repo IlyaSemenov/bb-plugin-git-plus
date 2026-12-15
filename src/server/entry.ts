@@ -1,4 +1,4 @@
-// The bb server entry of Git Sieve: serves the frontend's git reads and moves of changes through the host entry, and refreshes the reads on workspace changes.
+// The bb server entry of Git Plus: serves the frontend's git reads and moves of changes through the host entry, and refreshes the reads on workspace changes.
 
 import type { BbPluginApi } from "@get-bb/plugin-sdk"
 
@@ -9,7 +9,7 @@ import { createGitHandlers } from "./git-handlers"
 import { refreshOnWorkspaceChanges } from "./live-refresh"
 import { defineSettings } from "./settings"
 
-/** The bb server factory of Git Sieve. */
+/** The bb server factory of Git Plus. */
 export default async function plugin(bb: BbPluginApi) {
   const host = bb.hosts.experimental_client({ contract: hostContract })
   bb.rpc.register(

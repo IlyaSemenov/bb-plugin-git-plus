@@ -54,7 +54,7 @@ describe("with storage", () => {
     "drops the last commit's message from %s, so that it commits what it shows",
     (_name, shown) => {
       storage.items.set(
-        "git-sieve-draft:review-1",
+        "git-plus:draft:review-1",
         JSON.stringify({ draft: shown, isAmendDropped: false }),
       )
       expect(readStoredDraft("review-1").draft).toEqual({ ...shown, filledFrom: null })
@@ -72,9 +72,9 @@ describe("with storage", () => {
 
     test("skips the change when the stored text differs from the last known text", () => {
       storeDraft("automatic-1", stored, { isAutomatic: false })
-      storage.items.set("git-sieve-draft:automatic-1", newer)
+      storage.items.set("git-plus:draft:automatic-1", newer)
       storeDraft("automatic-1", emptyStoredDraft, { isAutomatic: true })
-      expect(storage.items.get("git-sieve-draft:automatic-1")).toBe(newer)
+      expect(storage.items.get("git-plus:draft:automatic-1")).toBe(newer)
     })
 
     test("removes the draft it last read, though it read it without a stored message", () => {
@@ -82,10 +82,10 @@ describe("with storage", () => {
         draft: { ...draft, amendOf: "abc123", filledFrom: "Other" },
         isAmendDropped: false,
       }
-      storage.items.set("git-sieve-draft:automatic-2", JSON.stringify(amend))
+      storage.items.set("git-plus:draft:automatic-2", JSON.stringify(amend))
       readStoredDraft("automatic-2")
       storeDraft("automatic-2", emptyStoredDraft, { isAutomatic: true })
-      expect(storage.items.has("git-sieve-draft:automatic-2")).toBe(false)
+      expect(storage.items.has("git-plus:draft:automatic-2")).toBe(false)
     })
 
     test("removes the draft it last stored, though a later write was refused", () => {
@@ -103,7 +103,7 @@ describe("with storage", () => {
       )
       storage.setItem = setItem
       storeDraft("automatic-3", emptyStoredDraft, { isAutomatic: true })
-      expect(storage.items.has("git-sieve-draft:automatic-3")).toBe(false)
+      expect(storage.items.has("git-plus:draft:automatic-3")).toBe(false)
     })
   })
 
@@ -111,7 +111,7 @@ describe("with storage", () => {
     ["invalid JSON", "{"],
     ["a draft of another shape", JSON.stringify({ subject: "Add a" })],
   ])("reads %s as the empty draft", (_name, text) => {
-    storage.items.set("git-sieve-draft:invalid-1", text)
+    storage.items.set("git-plus:draft:invalid-1", text)
     expect(readStoredDraft("invalid-1")).toBe(emptyStoredDraft)
   })
 })

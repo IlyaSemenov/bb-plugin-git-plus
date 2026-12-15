@@ -261,7 +261,7 @@ describe("moveChanges", () => {
     writeFileSync(join(repository.root, "dir", "nested", "file"), "file\n")
     expect(await moveChanges(repository.root, "unstaged", ["dir/"])).toEqual({
       outcome: "failed",
-      message: "dir/nested/ is a nested repository, which Git Sieve cannot stage.",
+      message: "dir/nested/ is a nested repository, which Git Plus cannot stage.",
     })
     expect((await readSides()).staged).toEqual([])
   })
@@ -288,7 +288,7 @@ describe("moveChanges", () => {
       expect(await moveChanges(repository.root, "unstaged", ["dir/"])).toEqual({
         outcome: "failed",
         message:
-          "dir/sub is a submodule whose changes are not committed in it, which Git Sieve cannot stage.",
+          "dir/sub is a submodule whose changes are not committed in it, which Git Plus cannot stage.",
       })
       expect((await readSides()).staged).toEqual([])
     } finally {
@@ -305,7 +305,7 @@ describe("moveChanges", () => {
     expect(await moveChanges(repository.root, "staged", ["dir/"])).toEqual({
       outcome: "failed",
       message:
-        "Git Sieve cannot safely update this selection because a filename cannot be decoded as UTF-8.",
+        "Git Plus cannot safely update this selection because a filename cannot be decoded as UTF-8.",
     })
     expect(readIndex()).toBe(index)
   })

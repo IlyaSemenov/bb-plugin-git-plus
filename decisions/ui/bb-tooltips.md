@@ -1,6 +1,6 @@
 # Showing bb's tooltips
 
-The buttons of Git Sieve show their names, and the keys that do the same, in tooltips that look and behave like those of bb's own buttons.
+The buttons of Git Plus show their names, and the keys that do the same, in tooltips that look and behave like those of bb's own buttons.
 
 ## Chosen design
 

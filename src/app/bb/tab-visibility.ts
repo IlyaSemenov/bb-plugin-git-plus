@@ -5,8 +5,8 @@ import {
 
 import { bbGitContract, bbGitPluginId } from "./bb-git"
 
-/** Whether to show the Git Sieve tab: when the thread has an environment and its git status has not ruled out a repository. */
-export function useIsSieveTabVisible({ environment }: ExperimentalThreadTabProps) {
+/** Whether to show the Git tab: when the thread has an environment and its git status has not ruled out a repository. */
+export function useIsGitTabVisible({ environment }: ExperimentalThreadTabProps) {
   const environmentId = environment?.id ?? null
   const { data } = experimental_useRpcKeyedQuery({
     pluginId: bbGitPluginId,

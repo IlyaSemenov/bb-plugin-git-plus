@@ -2,10 +2,9 @@
 
 import * as z from "zod"
 
-import { type CommitDraft, emptyCommitDraft, fromCommitMessage } from "./draft"
+import { toStorageKey } from "../storage-key"
 
-/** The prefix of the keys of the drafts, apart from that of the preferences, whose store reads its keys again on each change of another window. */
-const storagePrefix = "git-sieve-draft:"
+import { type CommitDraft, emptyCommitDraft, fromCommitMessage } from "./draft"
 
 /** A draft as storage keeps it, with whether its amend turned off by itself, which the panel says after a reload too. */
 export interface StoredDraft {
@@ -48,7 +47,7 @@ const knownTexts = new Map<string, string | null>()
 /** Reads the stored draft of the review at `reviewKey`, or the empty one when none is stored, it is invalid, or the browser denies the storage. */
 export function readStoredDraft(reviewKey: string): StoredDraft {
   try {
-    const text = localStorage.getItem(storagePrefix + reviewKey)
+    const text = localStorage.getItem(toStorageKey("draft", reviewKey))
     knownTexts.set(reviewKey, text)
     if (text === null) return emptyStoredDraft
     const parsed = storedDraftSchema.safeParse(JSON.parse(text))
@@ -72,7 +71,7 @@ export function storeDraft(
   draft: StoredDraft,
   { isAutomatic }: { isAutomatic: boolean },
 ) {
-  const key = storagePrefix + reviewKey
+  const key = toStorageKey("draft", reviewKey)
   try {
     if (isAutomatic && localStorage.getItem(key) !== (knownTexts.get(reviewKey) ?? null)) return
     if (isEmptyDraft(draft.draft)) {

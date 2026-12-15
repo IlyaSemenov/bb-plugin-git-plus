@@ -41,20 +41,20 @@ export async function moveChanges(
   const { changes, incomplete } = selectChanges(status, side, paths)
   if (incomplete) {
     return toFailure(
-      "Git Sieve cannot safely update this selection because a filename cannot be decoded as UTF-8.",
+      "Git Plus cannot safely update this selection because a filename cannot be decoded as UTF-8.",
     )
   }
   // git lists an untracked nested repository with a trailing slash; staging it would add a gitlink rather than its files.
   const nested = changes.find(({ path }) => path.endsWith("/"))
   if (nested !== undefined) {
-    return toFailure(`${nested.path} is a nested repository, which Git Sieve cannot stage.`)
+    return toFailure(`${nested.path} is a nested repository, which Git Plus cannot stage.`)
   }
   if (side === "unstaged") {
     // The index holds a submodule's commit only, so the work in its own working tree cannot be staged from here.
     const submodule = changes.find(({ path }) => status.uncommittedSubmodules.includes(path))
     if (submodule !== undefined) {
       return toFailure(
-        `${submodule.path} is a submodule whose changes are not committed in it, which Git Sieve cannot stage.`,
+        `${submodule.path} is a submodule whose changes are not committed in it, which Git Plus cannot stage.`,
       )
     }
   }

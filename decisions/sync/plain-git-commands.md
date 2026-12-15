@@ -1,6 +1,6 @@
 # Fetching, pulling, and pushing with plain git commands
 
-Fetch, Pull, and Push on the top bar run `git fetch`, `git pull`, and `git push`, with no arguments unless the user chooses an option, on the machine of the thread's workspace, through Git Sieve's own host entry, as a shortcut for the same command in a terminal there.
+Fetch, Pull, and Push on the top bar run `git fetch`, `git pull`, and `git push`, with no arguments unless the user chooses an option, on the machine of the thread's workspace, through Git Plus's own host entry, as a shortcut for the same command in a terminal there.
 
 ## Chosen design
 
@@ -29,7 +29,7 @@ Pull and Push show the commits behind and ahead of the upstream, which `git stat
 
 ## Alternatives
 
-- **A stash of Git Sieve's own around a pull with rebase**, `git stash` before and `git stash pop --index` after, so that a pull works on a dirty working tree and keeps what is staged, which `rebase.autoStash` merges into the unstaged changes.
+- **A stash of Git Plus's own around a pull with rebase**, `git stash` before and `git stash pop --index` after, so that a pull works on a dirty working tree and keeps what is staged, which `rebase.autoStash` merges into the unstaged changes.
   It makes a pull work while the agent edits files, but it removes the agent's edits from the working tree for the whole pull, so an edit that the agent writes meanwhile collides with the stash, and it is no longer the command that the user knows from a terminal.
 - **Arguments that the buttons add on their own to make the commands succeed more often**, such as `git pull --no-rebase`, or `git push --set-upstream origin HEAD` for a branch without an upstream.
   They spare the user a refusal and a fix of the configuration, but the buttons then differ from the commands of the same name, override what the user configured, and choose a remote for the user.
