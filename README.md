@@ -3,14 +3,12 @@
 Git Plus is a keyboard-first Git client for [bb](https://getbb.app), an agentic IDE for running coding agents.
 Review your agent's changes as it works, right alongside the conversation: stage what you approve with a keypress, see what still needs review, and commit and push without leaving the thread.
 
-![Git Plus beside a thread: the Unstaged and Staged lists above the diff of the selected file](screenshots/review.png)
+![Git Plus beside a thread: the top bar above the Unstaged and Staged lists and the diff of the selected file](screenshots/changes.png)
 
 Staged means approved, and Unstaged shows what is left to review.
 Unlike marking a file as viewed, staging keeps a copy of the file as you staged it: when the agent edits it again, Unstaged shows only what changed since then.
 When something needs work, ask the agent to fix it, and review the updated diff.
 Ask the agent not to stage or commit on its own, or its changes skip your review.
-
-> The screenshot does not yet show the top bar with [Fetch, Pull, and Push](#fetch-pull-and-push) and the Changes, Commit, and Log switch.
 
 ## Install
 

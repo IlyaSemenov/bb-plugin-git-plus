@@ -66,8 +66,9 @@
   "bbMarketplace": {
     "category": "code-and-reviews",
     "screenshots": [
-      "./screenshots/review.png",
-      "./screenshots/commit.png"
+      "./screenshots/changes.png",
+      "./screenshots/commit.png",
+      "./screenshots/log.png"
     ]
   }
 }
