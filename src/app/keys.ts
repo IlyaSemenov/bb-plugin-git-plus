@@ -1,9 +1,10 @@
-// What keys do anywhere in the Git Sieve app: those of the diff view, the layout, the diff's scroll, and the commit panel, rather than of the active list.
+// What keys do anywhere in the Git Sieve app: those of the diff view, the layout, the diff's scroll, the commit panel and the log, rather than of the active list.
 
 import { experimental_matchesShortcutKey } from "@get-bb/plugin-sdk/app"
 
 import { layoutKey } from "./layout/layout"
 import { diffViewKeys, type DiffViewOption, type DiffZoom, diffZoomKeys } from "./preferences"
+import type { View } from "./view"
 
 /** A key press, with the fields that tell the app's shortcuts apart. */
 export interface AppKeyPress {
@@ -16,13 +17,30 @@ export interface AppKeyPress {
   repeat: boolean
 }
 
+/** Whether `press` is `key` with ⌘ on Apple's systems, or with Ctrl elsewhere, such as ⌘A, with the letter found by its position on a non-Latin layout, as bb finds its own shortcuts. */
+export function isCommandKeyPress(press: AppKeyPress, key: string, isApple: boolean) {
+  const commandKey = isApple ? press.metaKey : press.ctrlKey
+  const otherKey = isApple ? press.ctrlKey : press.metaKey
+  return (
+    commandKey &&
+    !otherKey &&
+    !press.altKey &&
+    !press.shiftKey &&
+    experimental_matchesShortcutKey(press, key)
+  )
+}
+
 /** What a key press does in the app. */
 export type AppKeyAction =
-  | { kind: "view"; option: DiffViewOption }
+  | { kind: "toggleDiffOption"; option: DiffViewOption }
   | { kind: "zoom"; zoom: DiffZoom }
   | { kind: "layout" }
   | { kind: "scroll"; direction: 1 | -1 }
-  | { kind: "commit" }
+  | { kind: "selectView"; view: View }
+  | { kind: "copySha" }
+
+/** The key that toggles Log outside text fields. */
+export const logKey = "l"
 
 /** The diff view options, which the keys of {@link diffViewKeys} toggle. */
 const viewOptions = Object.keys(diffViewKeys) as DiffViewOption[]
@@ -35,19 +53,33 @@ const zoomsByKey: Readonly<Record<string, DiffZoom>> = Object.fromEntries(
 /**
  * Returns what `press` does in the app, or null for a press that the app leaves alone, such as a key of the lists or a held toggle.
  *
- * ⌘Enter or Ctrl+Enter opens the commit panel; W, U, and L toggle the diff view, F switches the layout, -, = or +, and 0 zoom the diff, and Space, Shift+Space, Page Down, and Page Up scroll it.
+ * ⌘Enter or Ctrl+Enter opens the commit panel, L toggles history, W, U, and N toggle the diff view, F switches the layout, -, = or +, and 0 zoom the diff, and Space, Shift+Space, Page Down, and Page Up scroll it.
+ * In Log, Esc returns to Changes and ⌘C or Ctrl+C copies the selected commit hash.
  * A held toggle acts once, while a held zoom or scroll repeats, as in editors.
  */
-export function toAppKeyAction(press: AppKeyPress): AppKeyAction | null {
+export function toAppKeyAction(
+  press: AppKeyPress,
+  view: View,
+  isApple: boolean,
+): AppKeyAction | null {
+  if (view === "log" && isCommandKeyPress(press, "c", isApple)) {
+    return press.repeat ? null : { kind: "copySha" }
+  }
   if (press.key === "Enter" && (press.metaKey || press.ctrlKey) && !press.altKey) {
-    return press.repeat ? null : { kind: "commit" }
+    return press.repeat ? null : { kind: "selectView", view: "commit" }
   }
   if (press.metaKey || press.ctrlKey || press.altKey) return null
+  if (view === "log" && press.key === "Escape" && !press.shiftKey) {
+    return press.repeat ? null : { kind: "selectView", view: "changes" }
+  }
   // Letter keys match by their position on a non-Latin layout, such as Russian, as bb's own shortcuts do.
-  const option = viewOptions.find(view =>
-    experimental_matchesShortcutKey(press, diffViewKeys[view]),
+  const option = viewOptions.find(option =>
+    experimental_matchesShortcutKey(press, diffViewKeys[option]),
   )
-  if (option !== undefined) return press.repeat ? null : { kind: "view", option }
+  if (option !== undefined) return press.repeat ? null : { kind: "toggleDiffOption", option }
+  if (experimental_matchesShortcutKey(press, logKey)) {
+    return press.repeat ? null : { kind: "selectView", view: view === "log" ? "changes" : "log" }
+  }
   if (experimental_matchesShortcutKey(press, layoutKey)) {
     return press.repeat ? null : { kind: "layout" }
   }

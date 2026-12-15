@@ -1,4 +1,4 @@
-// Reads the diff of each changed file on one side of the index.
+// Reads the diff of each changed file in the workspace or a commit.
 
 import type { Change, Diffs, FileDiff, Side } from "../../contracts/changes"
 import { GitError, GitOutputTooLargeError, runGit, streamGit } from "../git"
@@ -27,6 +27,19 @@ const diffOptions = [
   "--dst-prefix=b/",
 ]
 
+interface CommitComparison {
+  sha: string
+  parent: string | null
+}
+
+/** The trees of a commit comparison, or a side of the index. */
+export type Comparison = Side | CommitComparison
+
+/** The `git diff-tree` arguments for comparing a commit with its first parent or, if it has none, the empty tree. */
+export function toDiffTreeArgs({ sha, parent }: CommitComparison) {
+  return ["diff-tree", "--root", "-r", "--no-commit-id", "-M", ...(parent ? [parent] : []), sha]
+}
+
 /** Whether `change` is a rename whose patch shows both of its paths. */
 function isRename(change: Change): change is Change & { origPath: string } {
   return change.kind === "renamed" && change.origPath !== undefined
@@ -49,8 +62,8 @@ function toPathspecs(change: Change) {
 /** How much of a file its diff shows: its changes with the usual lines around them, or the whole file. */
 type DiffExtent = "changes" | "whole"
 
-/** The git arguments that print the diff of `change` on `side`. */
-function toDiffArgs(side: Side, change: Change, extent: DiffExtent) {
+/** The git arguments that print the diff of `change` for `comparison`. */
+function toDiffArgs(comparison: Comparison, change: Change, extent: DiffExtent) {
   if (change.kind === "untracked") {
     // `git diff --no-index` reads standard input for the operand `-`, even after `--`.
     return [
@@ -69,10 +82,14 @@ function toDiffArgs(side: Side, change: Change, extent: DiffExtent) {
     // Prints an empty unmodified line with its space, without which bb's diff does not match it with the file's text.
     "-c",
     "diff.suppressBlankEmpty=false",
-    "diff",
-    ...(side === "staged" ? ["--cached"] : []),
-    // Detects the rename that the status reported, so the patch shows it rather than a deletion and an addition.
-    ...(change.kind === "renamed" ? ["-M"] : []),
+    ...(typeof comparison === "string"
+      ? [
+          "diff",
+          ...(comparison === "staged" ? ["--cached"] : []),
+          // Detect the rename even when the user's diff settings disable it.
+          ...(isRename(change) ? ["-M"] : []),
+        ]
+      : [...toDiffTreeArgs(comparison), "--patch"]),
     ...diffOptions,
     // Overrides `diff.context` so `findPossibleTailAfter` knows how many lines git tried to include.
     // For the whole file, requests more lines than fit in the budget, since each takes at least a byte.
@@ -86,12 +103,12 @@ function toDiffArgs(side: Side, change: Change, extent: DiffExtent) {
 /** Reads the diff of one change. */
 export async function readFileDiff(
   root: string,
-  side: Side,
+  comparison: Comparison,
   change: Change,
   { extent = "changes", signal }: { extent?: DiffExtent; signal?: AbortSignal } = {},
 ): Promise<FileDiff> {
   const { path } = change
-  const args = toDiffArgs(side, change, extent)
+  const args = toDiffArgs(comparison, change, extent)
   // git lists an untracked directory, such as a nested repository, with a trailing slash, and cannot diff it.
   if (change.kind === "untracked" && path.endsWith("/")) {
     return {
@@ -166,13 +183,13 @@ function measureDiff(file: FileDiff) {
 }
 
 /**
- * Reads the diffs of `changes` on `side` of the repository at `root`, in their order.
+ * Reads the diffs of `changes` for `comparison` of the repository at `root`, in their order.
  *
  * The files stop at {@link maxDiffFiles} files and {@link maxDiffJsonBytes} of JSON in total: the changes past either limit are left out, and the result is `truncated`.
  */
 export async function readDiffs(
   root: string,
-  side: Side,
+  comparison: Comparison,
   allChanges: readonly Change[],
   signal?: AbortSignal,
 ): Promise<Diffs> {
@@ -185,7 +202,7 @@ export async function readDiffs(
       // Changes start in order, so once the read diffs exceed the budget, every unstarted change comes after the one that crosses it.
       while (next < changes.length && readBytes <= maxDiffJsonBytes) {
         const index = next++
-        const file = await readFileDiff(root, side, changes[index]!, { signal })
+        const file = await readFileDiff(root, comparison, changes[index]!, { signal })
         results[index] = file
         readBytes += measureDiff(file)
       }

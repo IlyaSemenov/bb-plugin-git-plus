@@ -10,7 +10,7 @@ Unlike marking a file as viewed, staging keeps a copy of the file as you staged 
 When something needs work, ask the agent to fix it, and review the updated diff.
 Ask the agent not to stage or commit on its own, or its changes skip your review.
 
-> The screenshot does not yet show the top bar with [Fetch, Pull, and Push](#fetch-pull-and-push) and the switch between Changes and Commit.
+> The screenshot does not yet show the top bar with [Fetch, Pull, and Push](#fetch-pull-and-push) and the Changes, Commit, and Log switch.
 
 ## Install
 
@@ -26,13 +26,13 @@ It works with threads on remote machines too: Git runs on the machine that holds
 ## Usage
 
 Press <kbd>⌘G</kbd> (<kbd>Ctrl+G</kbd> on Windows and Linux) in a thread to open the Git Sieve tab of its side panel, or click its funnel icon in the tab strip.
-Press the shortcut again to move the focus to the lists, or to the commit panel while it is open, or to close the side panel when a list already has the focus.
+If the tab is already open, use the same shortcut to focus Git Sieve or close the side panel.
 The tab appears in every thread whose workspace is a Git repository.
 To use another shortcut, rebind "Git Sieve: toggle" in Settings → Keyboard.
 
-With the lists above the diff, the tab has these parts:
+In Changes, with the lists above the diff, the tab has these parts:
 
-- **Top bar**: [Fetch, Pull, and Push](#fetch-pull-and-push) on the left, and a switch between Changes and [Commit](#commit) on the right.
+- **Top bar**: [Fetch, Pull, and Push](#fetch-pull-and-push) on the left, and a switch between Changes, [Commit](#commit), and [Log](#log) on the right.
   Pull shows how many commits the branch is behind its upstream, and Push how many it is ahead, as Git last saw the upstream.
 - **Unstaged**, below the top bar on the left: the changes in the working tree, including untracked files.
 - **Staged**, beside it on the right: the changes in the index.
@@ -53,7 +53,7 @@ Select several entries to review or move them together.
 <kbd>Shift</kbd> with <kbd>↑</kbd> <kbd>↓</kbd> <kbd>Home</kbd> <kbd>End</kbd> or a click selects a range, <kbd>⌘</kbd>-click (<kbd>Ctrl</kbd>-click on Windows and Linux) adds or removes an entry, and <kbd>⌘A</kbd> (<kbd>Ctrl+A</kbd>) selects the whole list.
 A selected directory includes all changes inside it.
 
-In a list:
+In Unstaged or Staged:
 
 - <kbd>Tab</kbd> moves the focus between Unstaged and Staged.
 - <kbd>Enter</kbd> stages the selected files and directories in Unstaged, or unstages them in Staged; a double click on a file does the same for that file alone.
@@ -63,10 +63,11 @@ In a list:
 - <kbd>⌘C</kbd> (<kbd>Ctrl+C</kbd> on Windows and Linux) copies the paths of the highlighted files.
 - <kbd>Esc</kbd> moves the focus to the thread's message box.
 
-These keys also work outside the lists, such as after a click in the diff:
+These keys also work in [Log](#log) and after a click in the diff:
 
+- <kbd>L</kbd> switches between Changes and Log.
 - <kbd>⌘Enter</kbd> (<kbd>Ctrl+Enter</kbd> on Windows and Linux) opens the [commit panel](#commit).
-- <kbd>W</kbd>, <kbd>U</kbd>, and <kbd>L</kbd> toggle line wrapping, the side-by-side view, and line numbers of the diff.
+- <kbd>W</kbd>, <kbd>U</kbd>, and <kbd>N</kbd> toggle line wrapping, the side-by-side view, and line numbers of the diff.
 - <kbd>-</kbd> and <kbd>=</kbd> make the diff's text smaller and larger, and <kbd>0</kbd> restores its size.
 - <kbd>F</kbd> switches between the lists above the diff and the lists beside it, until the tab turns from narrow to wide or back, such as when bb's panel enters or leaves full screen.
 - <kbd>Space</kbd> and <kbd>Page Down</kbd> scroll the diff down by a page, <kbd>Shift+Space</kbd> and <kbd>Page Up</kbd> up.
@@ -82,6 +83,17 @@ Turn on **Amend last commit** to replace the last commit with the staged changes
 
 The repository's hooks run as they do for `git commit` in a terminal.
 If the panel loses contact with bb while committing, check the repository before you try again: the commit may have been made.
+
+## Log
+
+Choose Log on the top bar or press <kbd>L</kbd> in Changes to review the current branch's history, including commits brought in by merges.
+Times are shown in your local time zone.
+Click a commit or press <kbd>↑</kbd> or <kbd>↓</kbd> to see its diff.
+For a merge, the diff shows what changed since its first parent.
+
+Use Older and Newer to move a page at a time, or press <kbd>Home</kbd> to return to the latest commit.
+Press <kbd>⌘C</kbd> (<kbd>Ctrl+C</kbd> on Windows and Linux) to copy the full SHA of the selected commit.
+Press <kbd>Esc</kbd> to return to Changes.
 
 ## Fetch, pull, and push
 

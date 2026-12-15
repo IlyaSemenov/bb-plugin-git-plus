@@ -12,9 +12,10 @@ import {
 } from "react"
 
 import { sieveListProps } from "../bb/focus"
+import { isCommandKeyPress } from "../keys"
 import { isApple } from "../shortcuts"
 
-import { isCommandKeyPress, toListEnterAction, toRowClickAction } from "./keys"
+import { toListEnterAction, toRowClickAction } from "./keys"
 import { rowHeight, TreeRowView } from "./row"
 import {
   extendSelection,

@@ -3,7 +3,7 @@
 import { experimental_showErrorToast, experimental_useRpcQuery } from "@get-bb/plugin-sdk/app"
 import { type MouseEvent, type PointerEvent, useEffect, useRef, useState } from "react"
 
-import type { Side } from "../contracts/changes"
+import type { DiffComparison } from "../contracts/changes"
 import { toPatchRevision } from "../contracts/patch-revision"
 import { serverContract } from "../contracts/server"
 
@@ -69,13 +69,13 @@ function expandSeparator(place: SeparatorPlace) {
  */
 export function useDiffExpansion({
   environmentId,
-  side,
+  comparison,
   path,
   patch,
   enabled,
 }: {
   environmentId: string
-  side: Side
+  comparison: DiffComparison
   path: string
   /** The patch that the diff shows, or null when it shows none. */
   patch: string | null
@@ -88,7 +88,7 @@ export function useDiffExpansion({
   const { data, error, isFetching, refetch } = experimental_useRpcQuery({
     contract: serverContract,
     method: "fileTexts",
-    input: { environmentId, side, path },
+    input: { environmentId, ...comparison, path },
     enabled: enabled && isRequested,
   })
   // Ignores texts that the query keeps from before, until a click asks for them.

@@ -15,6 +15,9 @@ import {
   toVisibleRows,
   type TreeState,
 } from "../change-tree/tree"
+import type { Layout } from "../layout/layout"
+
+import { SieveLists } from "./lists"
 
 const initialStates: Record<Side, TreeState> = {
   unstaged: initialTreeState,
@@ -28,6 +31,8 @@ const selections = new Map<string, { activeSide: Side; states: Record<Side, Tree
 export function useSieve({
   reviewKey,
   environmentId,
+  layout,
+  unstagedShare,
   changes,
   placeholder,
   opener,
@@ -36,6 +41,8 @@ export function useSieve({
 }: {
   reviewKey: string
   environmentId: string
+  layout: Layout
+  unstagedShare: number
   changes: WorkingTreeChanges | null
   placeholder: string
   opener: FileOpener
@@ -119,8 +126,14 @@ export function useSieve({
   )
 
   return {
-    unstaged: renderList("unstaged", "Unstaged"),
-    staged: renderList("staged", "Staged"),
+    lists: (
+      <SieveLists
+        layout={layout}
+        unstagedShare={unstagedShare}
+        unstaged={renderList("unstaged", "Unstaged")}
+        staged={renderList("staged", "Staged")}
+      />
+    ),
     activeListRef: listRefs[activeSide],
     activeSide,
     // A commit form does not need the paths of a potentially large selection.

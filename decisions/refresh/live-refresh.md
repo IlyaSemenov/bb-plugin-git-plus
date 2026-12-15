@@ -1,6 +1,6 @@
 # Live refresh from bb's workspace events
 
-The lists and the diff refresh when bb reports a change of the environment's workspace, and, when the user turns it on, every 10 seconds while the tab shows.
+The working changes and their diff refresh when bb reports a change of the environment's workspace, and, when the user turns it on, every 10 seconds while the tab shows.
 
 ## Chosen design
 
@@ -11,6 +11,9 @@ bb's watcher skips paths such as `node_modules/` and `.cache/`, yet git reports 
 So the `pollWhileOpen` setting, off by default, makes the server also invalidate the tag every 10 seconds while a client watches the environment's `status` read, through `bb.rpc.experimental_whileWatched`, which stops when the last client leaves.
 Polling is opt-in because each interval rereads the status and rebuilds the selected diff even when nothing changed.
 For a selected directory, that is up to 200 per-file diff commands on the environment's machine in addition to the repository and status reads.
+
+Log detects changes to HEAD through the `lastCommit` query, which carries the same tag.
+Its pages, patches, and full file texts are keyed by commit hash and carry no workspace tag, so editing a working file does not reload history.
 
 ## Alternatives
 

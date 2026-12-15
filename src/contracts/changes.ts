@@ -1,6 +1,8 @@
-// The changes of a git working tree, as the host reads them and the frontend shows them.
+// The changes of a working tree or a commit, as the host reads them and the frontend shows them.
 
 import * as z from "zod"
+
+import { commitShaSchema } from "./log"
 
 const changeKindSchema = z.enum([
   "added",
@@ -13,10 +15,10 @@ const changeKindSchema = z.enum([
   "conflicted",
 ])
 
-/** What happened to a file on one side of the index. */
+/** What happened to a file in a diff. */
 export type ChangeKind = z.infer<typeof changeKindSchema>
 
-/** One changed file on one side of the index; paths are relative to the repository root. */
+/** One changed file; paths are relative to the repository root. */
 export const changeSchema = z.object({
   path: z.string().min(1),
   /** The path the file was renamed or copied from. */
@@ -26,7 +28,7 @@ export const changeSchema = z.object({
   cannotOpen: z.literal(true).optional(),
 })
 
-/** A changed file on one side of the index. */
+/** A change to a file in the workspace or a commit. */
 export type Change = z.infer<typeof changeSchema>
 
 /** A side of the index: `unstaged` compares the working tree with the index, `staged` the index with HEAD. */
@@ -73,6 +75,24 @@ export const maxSelectedPaths = 500
  * A path without a trailing slash selects the change with exactly that path; a path with one selects every change whose path starts with it, such as `dir/` for `dir/a.txt`, or an untracked nested repository, which the status lists with a slash.
  */
 export const selectedPathsSchema = z.array(z.string().min(1)).min(1).max(maxSelectedPaths)
+
+/** A selection in a change list or the entire change made by a commit. */
+export const diffSelectionSchema = z.union([
+  z.object({ side: sideSchema, paths: selectedPathsSchema }),
+  z.object({ sha: commitShaSchema }),
+])
+
+/** The requested changes or commit for the diff pane. */
+export type DiffSelection = z.infer<typeof diffSelectionSchema>
+
+/** The comparison that supplies the patch and the full texts of a file. */
+export const diffComparisonSchema = z.union([
+  z.object({ side: sideSchema }),
+  z.object({ sha: commitShaSchema }),
+])
+
+/** A working tree, index or commit comparison. */
+export type DiffComparison = z.infer<typeof diffComparisonSchema>
 
 /** The changes of a move: the selected paths, or `"all"` for every change on the side, whose count no request limit bounds. */
 export const moveSelectionSchema = z.union([z.literal("all"), selectedPathsSchema])

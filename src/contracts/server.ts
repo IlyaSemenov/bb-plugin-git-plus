@@ -5,17 +5,19 @@ import * as z from "zod"
 
 import {
   changeSchema,
+  diffComparisonSchema,
+  diffSelectionSchema,
   diffsSchema,
   fileTextsResultSchema,
   moveFailedSchema,
   moveSelectionSchema,
-  selectedPathsSchema,
   sideSchema,
   stagedCountSchema,
   workingTreeChangesSchema,
   workspacePrefixSchema,
 } from "./changes"
 import { commitInputSchema, commitResultSchema, lastCommitSchema } from "./commit"
+import { logInputSchema, logPageSchema } from "./log"
 import {
   pushTargetSchema,
   remotesSchema,
@@ -55,27 +57,26 @@ export const serverContract = defineRpcContract({
     ]),
     tags: ({ environmentId }) => [toChangesTag(environmentId)],
   },
+  /** Reads a page of the history reachable from a commit. */
+  log: {
+    input: logInputSchema.extend({ environmentId: environmentIdSchema }),
+    output: z.discriminatedUnion("outcome", [logPageSchema, notApplicableSchema]),
+  },
   diff: {
-    input: z.object({
-      environmentId: environmentIdSchema,
-      side: sideSchema,
-      paths: selectedPathsSchema,
-    }),
+    input: diffSelectionSchema.and(z.object({ environmentId: environmentIdSchema })),
     output: z.discriminatedUnion("outcome", [
       diffsSchema.extend({ outcome: z.literal("available") }),
       notApplicableSchema,
     ]),
-    tags: ({ environmentId }) => [toChangesTag(environmentId)],
+    tags: input => ("sha" in input ? [] : [toChangesTag(input.environmentId)]),
   },
   /** Reads the whole text of both sides of the changed file at `path`, so that its diff can expand its unmodified lines. */
   fileTexts: {
-    input: z.object({
-      environmentId: environmentIdSchema,
-      side: sideSchema,
-      path: changeSchema.shape.path,
-    }),
+    input: diffComparisonSchema.and(
+      z.object({ environmentId: environmentIdSchema, path: changeSchema.shape.path }),
+    ),
     output: z.union([fileTextsResultSchema, notApplicableSchema]),
-    tags: ({ environmentId }) => [toChangesTag(environmentId)],
+    tags: input => ("sha" in input ? [] : [toChangesTag(input.environmentId)]),
   },
   /** Moves the changes on `side` at `paths`, or all of them, to the other side: stages unstaged changes, or unstages staged ones. */
   move: {

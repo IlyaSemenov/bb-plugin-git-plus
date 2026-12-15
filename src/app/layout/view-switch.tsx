@@ -1,23 +1,26 @@
+import { logKey } from "../keys"
 import { commitKey, toShortcutTitle } from "../shortcuts"
+import type { View } from "../view"
 import { WithTooltip } from "../with-tooltip"
 
 const segmentClass =
   "cursor-pointer rounded px-2 py-0.5 text-xs text-muted-foreground enabled:not-aria-pressed:hover:bg-state-hover aria-pressed:bg-state-active aria-pressed:text-foreground disabled:cursor-default disabled:not-aria-pressed:opacity-50"
 
-/** Switches between the diff and the commit panel while keeping both file lists visible. */
+/** Selects a view or returns focus to the current view. */
 export function ViewSwitch({
-  isCommitOpen,
+  view,
   canOpenCommit,
   isCommitting,
-  onChanges,
-  onCommit,
+  onSelect,
 }: {
-  isCommitOpen: boolean
+  view: View
   canOpenCommit: boolean
   isCommitting: boolean
-  onChanges(): void
-  onCommit(): void
+  onSelect(view: View): void
 }) {
+  const isCommitOpen = view === "commit"
+  const logKeyLabel = logKey.toUpperCase()
+  const changesKey = isCommitOpen ? "Esc" : view === "log" ? `Esc, ${logKeyLabel}` : null
   return (
     <div
       role="group"
@@ -26,14 +29,16 @@ export function ViewSwitch({
       className="ml-auto flex shrink-0 rounded-md border border-border bg-background p-px select-none"
       onMouseDown={event => event.preventDefault()}
     >
-      <WithTooltip text={isCommitOpen ? toShortcutTitle("Show changes", "Esc") : "Show changes"}>
+      <WithTooltip text={changesKey ? toShortcutTitle("Show changes", changesKey) : "Show changes"}>
         <button
           type="button"
           tabIndex={-1}
-          aria-pressed={!isCommitOpen}
-          aria-keyshortcuts={isCommitOpen ? "Escape" : undefined}
+          aria-pressed={view === "changes"}
+          aria-keyshortcuts={
+            isCommitOpen ? "Escape" : view === "log" ? `Escape ${logKeyLabel}` : undefined
+          }
           disabled={isCommitting}
-          onClick={onChanges}
+          onClick={() => onSelect("changes")}
           className={segmentClass}
         >
           Changes
@@ -52,10 +57,29 @@ export function ViewSwitch({
           aria-pressed={isCommitOpen}
           aria-keyshortcuts={isCommitOpen ? undefined : commitKey.ariaKeyshortcuts}
           disabled={isCommitting || (!isCommitOpen && !canOpenCommit)}
-          onClick={onCommit}
+          onClick={() => onSelect("commit")}
           className={segmentClass}
         >
           Commit
+        </button>
+      </WithTooltip>
+      <WithTooltip
+        text={
+          view === "changes"
+            ? toShortcutTitle("Show commit history", logKeyLabel)
+            : "Show commit history"
+        }
+      >
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-pressed={view === "log"}
+          aria-keyshortcuts={view === "changes" ? logKeyLabel : undefined}
+          disabled={isCommitting}
+          onClick={() => onSelect("log")}
+          className={segmentClass}
+        >
+          Log
         </button>
       </WithTooltip>
     </div>

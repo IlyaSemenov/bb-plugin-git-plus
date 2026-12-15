@@ -55,22 +55,32 @@ export function createGitHandlers(
       )
       return status.outcome === "not_git_repo" ? notGitRepo : status
     },
-    diff: async ({ environmentId, side, paths }, { experimental_signal: signal }) => {
+    log: async ({ environmentId, tip, skip }, { experimental_signal: signal }) => {
+      const workspace = await resolveWorkspace(sdk, environmentId, signal)
+      if (workspace.outcome !== "available") return workspace
+      const page = await host.call(
+        "log",
+        { cwd: workspace.cwd, tip, skip },
+        { hostId: workspace.hostId, signal },
+      )
+      return page.outcome === "not_git_repo" ? notGitRepo : page
+    },
+    diff: async ({ environmentId, ...selection }, { experimental_signal: signal }) => {
       const workspace = await resolveWorkspace(sdk, environmentId, signal)
       if (workspace.outcome !== "available") return workspace
       const diffs = await host.call(
         "diff",
-        { cwd: workspace.cwd, side, paths },
+        { cwd: workspace.cwd, ...selection },
         { hostId: workspace.hostId, signal },
       )
       return diffs.outcome === "not_git_repo" ? notGitRepo : diffs
     },
-    fileTexts: async ({ environmentId, side, path }, { experimental_signal: signal }) => {
+    fileTexts: async ({ environmentId, ...file }, { experimental_signal: signal }) => {
       const workspace = await resolveWorkspace(sdk, environmentId, signal)
       if (workspace.outcome !== "available") return workspace
       const result = await host.call(
         "fileTexts",
-        { cwd: workspace.cwd, side, path },
+        { cwd: workspace.cwd, ...file },
         { hostId: workspace.hostId, signal },
       )
       return result.outcome === "not_git_repo" ? notGitRepo : result

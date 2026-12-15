@@ -1,4 +1,4 @@
-// The diffs of the selected files and directories on one side of the index.
+// The diffs of the selected changes or commit.
 
 import {
   experimental_Diff as Diff,
@@ -9,10 +9,11 @@ import { type CSSProperties, type ReactNode, useRef } from "react"
 
 import {
   type ChangeKind,
+  type DiffComparison,
   type Diffs,
+  type DiffSelection,
   type FileDiff,
   maxSelectedPaths,
-  type Side,
 } from "../contracts/changes"
 import { serverContract } from "../contracts/server"
 
@@ -23,14 +24,12 @@ import { WithTooltip } from "./with-tooltip"
 
 interface DiffPaneProps {
   environmentId: string
-  side: Side
-  /** The selected files, and directories with a trailing slash, or none when the active list has no changes. */
-  paths: readonly string[]
+  selection: DiffSelection
   /** Whether to read the diff: false while the tab is hidden. */
   enabled: boolean
   /** How the diffs show. */
   view: DiffView
-  /** What the header of each file offers: copying its path, and opening it when it has a working copy. */
+  /** What the header of each file offers: copying its path, and opening its working copy in Changes. */
   headers: FileHeaderActions
 }
 
@@ -55,8 +54,10 @@ function toDiffFontStyle(size: number) {
 const zoomedDiffClass =
   "**:[--diffs-font-size:var(--git-sieve-diff-font-size)]! **:[--diffs-line-height:var(--git-sieve-diff-line-height)]!"
 
-/** The environment and the list that the diffs come from, and whether to read their files, for expanding them. */
-type DiffSource = Pick<DiffPaneProps, "environmentId" | "side" | "enabled">
+/** The source of full file texts for expanding the current comparison. */
+type ExpansionSource = Pick<DiffPaneProps, "environmentId" | "enabled"> & {
+  comparison: DiffComparison
+}
 
 /** The actions of a file's header, and the paths that were just copied, which their headers mark. */
 interface FileHeaderActions {
@@ -66,26 +67,29 @@ interface FileHeaderActions {
 }
 
 /**
- * Shows the diffs of the changes at `paths` on `side`.
+ * Shows the diffs of the selected changes or commit.
  *
- * While the next selection of the same list loads, it keeps the previous diffs on screen, dimmed, which avoids a flash of the loading state on every move; after a switch of lists it shows the loading state, since the other side's patch of the same file would look like this side's.
+ * While another selection in the same change list loads, it keeps the previous diffs dimmed to avoid a flash on every move.
+ * Switching lists or commits hides the previous diffs because they could show the same files at a different revision.
  */
-export function DiffPane({ environmentId, side, paths, enabled, view, headers }: DiffPaneProps) {
-  const isSendable = paths.length > 0 && paths.length <= maxSelectedPaths
+export function DiffPane({ environmentId, selection, enabled, view, headers }: DiffPaneProps) {
+  const comparison = "sha" in selection ? selection : { side: selection.side }
+  const paths = "paths" in selection ? selection.paths : null
+  const isSendable = paths === null || (paths.length > 0 && paths.length <= maxSelectedPaths)
   const query = experimental_useRpcQuery({
     contract: serverContract,
     method: "diff",
     // The query is disabled for a selection that the request does not take, so it is never sent.
-    input: { environmentId, side, paths: [...paths] },
+    input: { environmentId, ...selection },
     enabled: enabled && isSendable,
   })
   // Also the key of the shown files, so that a file expanded in one list starts collapsed in the other.
-  const listKey = `${environmentId}\0${side}`
-  const source = { environmentId, side, enabled }
+  const listKey = `${environmentId}\0${"sha" in selection ? selection.sha : selection.side}`
+  const source = { environmentId, comparison, enabled }
   const last = useRef<{ listKey: string; data: NonNullable<typeof query.data> } | null>(null)
   if (query.data !== undefined) last.current = { listKey, data: query.data }
 
-  if (paths.length === 0) return <Message>No changes</Message>
+  if (paths?.length === 0) return <Message>No changes</Message>
   if (!isSendable) {
     return <Message>Select at most {maxSelectedPaths} entries to see their diffs.</Message>
   }
@@ -131,7 +135,7 @@ function Files({
   view,
   headers,
 }: {
-  source: DiffSource
+  source: ExpansionSource
   diffs: Diffs
   isStale: boolean
   refreshError: string | null
@@ -152,7 +156,8 @@ function Files({
           key={file.path}
           source={source}
           file={file}
-          canOpen={headers.opener.canOpen(file)}
+          // bb opens the working copy, which may have nothing in common with the historical file.
+          canOpen={!("sha" in source.comparison) && headers.opener.canOpen(file)}
           view={view}
           headers={headers}
         />
@@ -174,7 +179,7 @@ function toOriginLabel(kind: ChangeKind) {
   return kind === "copied" ? "Copied from" : "Renamed from"
 }
 
-/** One file's diff under a header: its path, which a click opens when the file has a working copy, a button that copies the path, and under them the path that a renamed or copied file came from. */
+/** One file's diff under a header: its path, which a click opens in Changes when the file has a working copy, a button that copies the path, and under them the path that a renamed or copied file came from. */
 function FileDiffView({
   source,
   file,
@@ -182,7 +187,7 @@ function FileDiffView({
   view,
   headers,
 }: {
-  source: DiffSource
+  source: ExpansionSource
   file: FileDiff
   canOpen: boolean
   view: DiffView

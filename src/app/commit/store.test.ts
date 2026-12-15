@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 
 import { createMemoryStorage } from "../testing"
+import { getViewState, showView } from "../view"
 
 import { type CommitDraft, emptyCommitDraft } from "./draft"
 import {
@@ -89,7 +90,8 @@ describe("draft storage", () => {
 describe("runCommit", () => {
   test("delivers a success to a tab that mounted again during the commit", async () => {
     const draft = { ...emptyCommitDraft, subject: "Add b" }
-    updateCommitState("run-1", () => ({ isOpen: true, draft }))
+    showView("run-1", "commit")
+    updateCommitState("run-1", () => ({ draft }))
     const commit = deferCommit()
     const stopUnmounted = subscribeCommitState("run-1", () => {})
     const running = runCommit("run-1", commit.send)
@@ -102,12 +104,13 @@ describe("runCommit", () => {
     expect({
       sent: commit.send.mock.calls[0]?.[0],
       during,
+      view: getViewState("run-1").view,
       after: getCommitState("run-1"),
     }).toEqual({
       sent: draft,
       during: true,
+      view: "changes",
       after: {
-        isOpen: false,
         draft: emptyCommitDraft,
         isAmendDropped: false,
         isCommitting: false,
@@ -121,14 +124,14 @@ describe("runCommit", () => {
 
   test("keeps the panel open with the draft and the error when the commit fails", async () => {
     const draft = { ...emptyCommitDraft, subject: "Add c" }
-    updateCommitState("run-2", () => ({ isOpen: true, draft }))
+    showView("run-2", "commit")
+    updateCommitState("run-2", () => ({ draft }))
     const commit = deferCommit()
     const running = runCommit("run-2", commit.send)
     commit.settle({ outcome: "failed", message: "lint: 2 problems" })
     await running
-    const { isOpen, isCommitting, error } = getCommitState("run-2")
-    expect({ isOpen, isCommitting, error, draft: getCommitState("run-2").draft }).toEqual({
-      isOpen: true,
+    expect(getViewState("run-2").view).toBe("commit")
+    expect(getCommitState("run-2")).toMatchObject({
       isCommitting: false,
       error: { message: "lint: 2 problems", isOutcomeUnknown: false },
       draft,
@@ -137,7 +140,6 @@ describe("runCommit", () => {
 
   test("says that a commit whose answer was lost may have been made", async () => {
     updateCommitState("run-3", () => ({
-      isOpen: true,
       draft: { ...emptyCommitDraft, subject: "Add d" },
     }))
     const commit = deferCommit()
@@ -153,7 +155,6 @@ describe("runCommit", () => {
 
   test("keeps a draft written during the commit", async () => {
     updateCommitState("run-4", () => ({
-      isOpen: true,
       draft: { ...emptyCommitDraft, subject: "Add e" },
     }))
     const commit = deferCommit()
@@ -181,7 +182,7 @@ describe("dropStaleCommitAmend", () => {
   })
 
   test("takes the commit that its own amend made as the result, not a stale amend", async () => {
-    updateCommitState("drop-2", () => ({ isOpen: true, draft: amend }))
+    updateCommitState("drop-2", () => ({ draft: amend }))
     const commit = deferCommit()
     const running = runCommit("drop-2", commit.send)
     // The amended commit loads before the commit answers, such as while a post-commit hook runs.

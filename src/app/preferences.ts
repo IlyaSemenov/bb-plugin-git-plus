@@ -60,7 +60,7 @@ export type DiffViewOption = "wrap" | "split" | "lineNumbers"
 export const diffViewKeys: Readonly<Record<DiffViewOption, string>> = {
   wrap: "w",
   split: "u",
-  lineNumbers: "l",
+  lineNumbers: "n",
 }
 
 /** A change of the font size of the diff. */

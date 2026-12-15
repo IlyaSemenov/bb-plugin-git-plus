@@ -1,10 +1,11 @@
-// The review in one environment, shared by the changes and commit views.
+// The review in one environment, shared by Changes, Commit and Log.
 
 import { experimental_useRpcMutation, experimental_useRpcQuery } from "@get-bb/plugin-sdk/app"
 import { type KeyboardEvent, type RefObject, useCallback, useEffect, useRef } from "react"
 
 import { serverContract } from "../contracts/server"
 
+import { copyText } from "./bb/clipboard"
 import { focusElement } from "./bb/focus"
 import { useFileOpener } from "./bb/open-file"
 import { type CommitDraft, toCommitTitle, toDraftMessage } from "./commit/draft"
@@ -16,12 +17,24 @@ import { isKeyOfTarget, toAppKeyAction } from "./keys"
 import { type Layout, useLayout } from "./layout/layout"
 import { Panels } from "./layout/panels"
 import { TopBar } from "./layout/top-bar"
+import { useLog } from "./log/use-log"
 import { useNoticeExpiry } from "./notice"
 import { toggleDiffView, usePreferences, zoomDiff } from "./preferences"
+import { isApple } from "./shortcuts"
 import { useSieve } from "./sieve/use-sieve"
+import { selectLogCommit, showView, useView, type View } from "./view"
 
 /** The fraction of the diff pane's height that Space and Page Down scroll, keeping a few lines of context. */
 const diffPageFraction = 0.9
+
+/** Whether the browser should copy selected diff text instead of the commit SHA. */
+function hasDiffSelection(pane: HTMLElement | null) {
+  const selection = window.getSelection()
+  if (!pane || !selection?.rangeCount) return false
+  // A composed range places text inside bb's shadow DOM at its host in the diff pane.
+  const range = selection.getComposedRanges?.()[0] ?? selection.getRangeAt(0)
+  return !selection.isCollapsed && pane.contains(range.startContainer)
+}
 
 /** Coordinates the workspace queries, selection, commit draft and application shortcuts for one review. */
 export function App({
@@ -40,7 +53,7 @@ export function App({
   fittingLayout: Layout | null
   /** Set to a function that focuses the active list, or the commit panel while it is open, and returns whether it took the focus. */
   focusAppRef: RefObject<(() => boolean) | null>
-  /** Called on Esc in a list. */
+  /** Called on Esc in Unstaged or Staged. */
   onEscape(): void
 }) {
   const status = experimental_useRpcQuery({
@@ -60,9 +73,10 @@ export function App({
   const commit = experimental_useRpcMutation({ contract: serverContract, method: "commit" })
   const commitState = useCommitState(reviewKey)
   const { notice: commitNotice } = commitState
-  const isCommitOpen = commitState.isOpen
-  // An amend that the user chose stays with its commit: when another one becomes the last, the amend turns off and the user chooses again.
   const isLastLoaded = lastCommit.data !== undefined
+  const { view, cursor } = useView(reviewKey, isLastLoaded ? (last?.sha ?? null) : undefined)
+  const isCommitOpen = view === "commit"
+  // An amend that the user chose stays with its commit: when another one becomes the last, the amend turns off and the user chooses again.
   useEffect(() => {
     if (!isLastLoaded) return
     dropStaleCommitAmend(reviewKey, last)
@@ -81,6 +95,8 @@ export function App({
   const sieve = useSieve({
     reviewKey,
     environmentId,
+    layout,
+    unstagedShare: preferences.unstagedShare,
     changes,
     placeholder:
       changes !== null ? "No changes" : status.error === null ? "Loading…" : "Not available",
@@ -88,26 +104,38 @@ export function App({
     onCopy: copyPath.copy,
     onEscape,
   })
-  const { activeListRef } = sieve
-  const isCommitOpenRef = useRef(isCommitOpen)
-  const focusCommitPanel = useCallback(
-    () => focusElement(diffRef.current?.querySelector("[role=dialog] input") ?? null),
-    [],
+  const log = useLog({
+    environmentId,
+    tip: view === "log" ? (last?.sha ?? null) : null,
+    cursor,
+    onSelect: (tip, next) => selectLogCommit(reviewKey, tip, next),
+    enabled: isVisible,
+    placeholder: isLastLoaded ? "No commits" : "Loading…",
+    error:
+      lastCommit.error?.message ??
+      (lastCommit.data?.outcome === "not_applicable" ? lastCommit.data.message : null),
+  })
+  const activeListRef = view === "log" ? log.listRef : sieve.activeListRef
+  const focusView = useCallback(
+    () =>
+      isCommitOpen
+        ? focusElement(diffRef.current?.querySelector("[role=dialog] input") ?? null)
+        : focusElement(activeListRef.current),
+    [isCommitOpen, activeListRef],
   )
-  const focusActiveList = useCallback(() => focusElement(activeListRef.current), [activeListRef])
+  const previousView = useRef(view)
   useEffect(() => {
-    // The open commit panel takes the focus, since it is what the user writes in.
-    focusAppRef.current = () => (isCommitOpenRef.current ? focusCommitPanel() : focusActiveList())
+    focusAppRef.current = focusView
+    // A view change replaces the focused panel, including when a successful commit closes its form.
+    if (previousView.current !== view) focusView()
+    previousView.current = view
     return () => {
       focusAppRef.current = null
     }
-  }, [focusAppRef, focusActiveList, focusCommitPanel])
+  }, [focusAppRef, focusView, view])
   useEffect(() => {
-    const wasOpen = isCommitOpenRef.current
-    isCommitOpenRef.current = isCommitOpen
-    // The panel that had the focus is gone, so the list takes it back.
-    if (wasOpen && !isCommitOpen) focusActiveList()
-  }, [isCommitOpen, focusActiveList])
+    diffRef.current?.scrollTo(0, 0)
+  }, [view, log.sha])
 
   if (status.data?.outcome === "not_applicable") {
     return <p className="p-3 text-xs text-muted-foreground">{status.data.message}</p>
@@ -116,16 +144,19 @@ export function App({
   const stagedCount = changes === null ? null : changes.stagedCount
   // Opens even with nothing staged, to amend the last commit's message.
   const canOpenCommit = stagedCount !== null && (stagedCount > 0 || last !== null)
-  const openCommit = () => {
-    // An open panel, which the lists beside it can leave, keeps its error and takes the focus back.
-    if (isCommitOpen) {
-      focusCommitPanel()
+  const selectView = (next: View) => {
+    if (commitState.isCommitting) return
+    if (next === view) {
+      focusView()
       return
     }
-    if (!canOpenCommit) return
-    updateCommitState(reviewKey, () => ({ isOpen: true, error: null }))
+    if (next === "commit") {
+      if (!canOpenCommit) return
+      updateCommitState(reviewKey, () => ({ error: null }))
+    }
+    showView(reviewKey, next)
   }
-  const closeCommit = () => updateCommitState(reviewKey, () => ({ isOpen: false }))
+  const headers = { opener, copiedPaths: copyPath.copiedPaths, onCopy: copyPath.copy }
   const changeCommitDraft = (draft: CommitDraft) =>
     updateCommitState(reviewKey, state => ({
       draft,
@@ -135,14 +166,22 @@ export function App({
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.defaultPrevented) return
     if (event.target instanceof Element && isKeyOfTarget(event.target, event.key)) return
-    const action = toAppKeyAction(event)
+    const action = toAppKeyAction(event, view, isApple)
     if (action === null) return
+    if (action.kind === "copySha") {
+      if (log.sha === null || hasDiffSelection(diffRef.current)) return
+      event.preventDefault()
+      void copyText(log.sha, "Could not copy the commit SHA")
+      return
+    }
     event.preventDefault()
-    if (action.kind === "view") toggleDiffView(action.option)
+    if (action.kind === "toggleDiffOption") toggleDiffView(action.option)
     else if (action.kind === "zoom") zoomDiff(action.zoom)
     else if (action.kind === "layout") toggleLayout()
-    else if (action.kind === "commit") openCommit()
-    else {
+    else if (action.kind === "selectView") {
+      if (event.key === "Escape") event.stopPropagation()
+      selectView(action.view)
+    } else {
       const pane = diffRef.current
       pane?.scrollBy({ top: action.direction * pane.clientHeight * diffPageFraction })
     }
@@ -165,19 +204,17 @@ export function App({
           pushTarget: changes?.pushTarget,
         }}
         viewSwitch={{
-          isCommitOpen,
+          view,
           canOpenCommit,
           isCommitting: commitState.isCommitting,
-          onChanges: isCommitOpen ? closeCommit : focusActiveList,
-          onCommit: openCommit,
+          onSelect: selectView,
         }}
       />
       <Panels
         layout={layout}
         diffRef={diffRef}
         preferences={preferences}
-        unstaged={sieve.unstaged}
-        staged={sieve.staged}
+        listPane={view === "log" ? log.list : sieve.lists}
         onToggleLayout={toggleLayout}
         focusApp={() => {
           if (!appRef.current?.contains(document.activeElement)) focusAppRef.current?.()
@@ -203,8 +240,18 @@ export function App({
                 }),
               )
             }
-            onClose={closeCommit}
+            onClose={() => selectView("changes")}
           />
+        ) : view === "log" ? (
+          log.sha !== null && (
+            <DiffPane
+              environmentId={environmentId}
+              selection={{ sha: log.sha }}
+              enabled={isVisible}
+              view={preferences}
+              headers={headers}
+            />
+          )
         ) : changes === null ? (
           status.error === null ? (
             <p className="p-3 text-xs text-muted-foreground">Loading…</p>
@@ -225,15 +272,10 @@ export function App({
             )}
             <DiffPane
               environmentId={environmentId}
-              side={sieve.activeSide}
-              paths={sieve.getSelectedPaths()}
+              selection={{ side: sieve.activeSide, paths: sieve.getSelectedPaths() }}
               enabled={isVisible}
               view={preferences}
-              headers={{
-                opener,
-                copiedPaths: copyPath.copiedPaths,
-                onCopy: copyPath.copy,
-              }}
+              headers={headers}
             />
           </>
         )}

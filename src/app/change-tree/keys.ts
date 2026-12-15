@@ -1,11 +1,8 @@
 // What keys and clicks with modifiers do in a list of changes.
 
-import { experimental_matchesShortcutKey } from "@get-bb/plugin-sdk/app"
-
-/** A key press in a list, as far as Enter and ⌘ shortcuts go. */
+/** A key press in a list, as far as Enter goes. */
 export interface ListKeyPress {
   key: string
-  code: string
   metaKey: boolean
   ctrlKey: boolean
   altKey: boolean
@@ -19,19 +16,6 @@ type ListEnterAction = "move" | "moveAll"
 export function toListEnterAction(press: ListKeyPress): ListEnterAction | null {
   if (press.key !== "Enter" || press.altKey || press.metaKey || press.ctrlKey) return null
   return press.shiftKey ? "moveAll" : "move"
-}
-
-/** Whether `press` is `key` with ⌘ on Apple's systems, or with Ctrl elsewhere, such as ⌘A, with the letter found by its position on a non-Latin layout, as bb finds its own shortcuts. */
-export function isCommandKeyPress(press: ListKeyPress, key: string, isApple: boolean) {
-  const commandKey = isApple ? press.metaKey : press.ctrlKey
-  const otherKey = isApple ? press.ctrlKey : press.metaKey
-  return (
-    commandKey &&
-    !otherKey &&
-    !press.altKey &&
-    !press.shiftKey &&
-    experimental_matchesShortcutKey(press, key)
-  )
 }
 
 /** A press of a mouse button on a row of a list, as far as the selection goes. */

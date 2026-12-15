@@ -10,7 +10,7 @@ export function toSieveRootProps(threadId: string) {
   return { [sieveRootAttribute]: threadId }
 }
 
-/** The attribute that marks the Unstaged and Staged lists of a Git Sieve tab. */
+/** The attribute that marks the change lists and commit log of a Git Sieve tab. */
 const sieveListAttribute = "data-git-sieve-list"
 
 /** The props that mark a list of a Git Sieve tab. */

@@ -63,6 +63,23 @@ describe("createGitHandlers", () => {
     )
   })
 
+  test("reads history, patches and full texts from the same environment and revision", async () => {
+    const call = vi.fn(async () => ({ outcome: "available" }))
+    const handlers = createHandlers(call as never)
+    const environmentId = "remote"
+    const sha = "a".repeat(40)
+    const cwd = environments.remote.path
+    const options = { hostId: environments.remote.hostId, signal: context.experimental_signal }
+    await handlers.log({ environmentId, tip: sha, skip: 100 }, context)
+    await handlers.diff({ environmentId, sha }, context)
+    await handlers.fileTexts({ environmentId, sha, path: "a" }, context)
+    expect(call.mock.calls).toEqual([
+      ["log", { cwd, tip: sha, skip: 100 }, options],
+      ["diff", { cwd, sha }, options],
+      ["fileTexts", { cwd, sha, path: "a" }, options],
+    ])
+  })
+
   test("reads diffs on the environment's host and directory", async () => {
     const call = vi.fn(async () => ({ outcome: "available" as const, files: [], truncated: false }))
     const handlers = createHandlers(call as never)

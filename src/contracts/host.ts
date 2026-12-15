@@ -5,17 +5,19 @@ import * as z from "zod"
 
 import {
   changeSchema,
+  diffComparisonSchema,
+  diffSelectionSchema,
   diffsSchema,
   fileTextsResultSchema,
   moveFailedSchema,
   moveSelectionSchema,
-  selectedPathsSchema,
   sideSchema,
   stagedCountSchema,
   workingTreeChangesSchema,
   workspacePrefixSchema,
 } from "./changes"
 import { commitInputSchema, commitResultSchema, lastCommitSchema } from "./commit"
+import { logInputSchema, logPageSchema } from "./log"
 import {
   pushTargetSchema,
   remotesSchema,
@@ -48,8 +50,14 @@ export const hostContract = defineRpcContract({
     ]),
     experimental_retryable: true,
   },
+  /** Reads a page of the history reachable from a commit. */
+  log: {
+    input: logInputSchema.extend({ cwd: cwdSchema }),
+    output: z.discriminatedUnion("outcome", [logPageSchema, notGitRepoSchema]),
+    experimental_retryable: true,
+  },
   diff: {
-    input: z.object({ cwd: cwdSchema, side: sideSchema, paths: selectedPathsSchema }),
+    input: diffSelectionSchema.and(z.object({ cwd: cwdSchema })),
     output: z.discriminatedUnion("outcome", [
       diffsSchema.extend({ outcome: z.literal("available") }),
       notGitRepoSchema,
@@ -58,11 +66,7 @@ export const hostContract = defineRpcContract({
   },
   /** Reads the whole text of both sides of the changed file at `path`, so that its diff can expand its unmodified lines. */
   fileTexts: {
-    input: z.object({
-      cwd: cwdSchema,
-      side: sideSchema,
-      path: changeSchema.shape.path,
-    }),
+    input: diffComparisonSchema.and(z.object({ cwd: cwdSchema, path: changeSchema.shape.path })),
     output: z.union([fileTextsResultSchema, notGitRepoSchema]),
     experimental_retryable: true,
   },

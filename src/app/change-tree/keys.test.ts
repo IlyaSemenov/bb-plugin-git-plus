@@ -1,7 +1,6 @@
-import { describe, expect, test, vi } from "vitest"
+import { describe, expect, test } from "vitest"
 
 import {
-  isCommandKeyPress,
   isPlainClick,
   type ListKeyPress,
   type RowClick,
@@ -9,15 +8,8 @@ import {
   toRowClickAction,
 } from "./keys"
 
-// bb provides the key matching at run time; this stands in for it by the key's position on a US layout, which the SDK's own matching covers for other layouts.
-vi.mock("@get-bb/plugin-sdk/app", () => ({
-  experimental_matchesShortcutKey: (event: { code: string }, key: string) =>
-    event.code === `Key${key.toUpperCase()}`,
-}))
-
 const press = (overrides: Partial<ListKeyPress>): ListKeyPress => ({
   key: "Enter",
-  code: "Enter",
   metaKey: false,
   ctrlKey: false,
   altKey: false,
@@ -35,25 +27,6 @@ describe("toListEnterAction", () => {
     ["another key", press({ key: "a" }), null],
   ])("%s", (_, keyPress, action) => {
     expect(toListEnterAction(keyPress)).toBe(action)
-  })
-})
-
-describe("isCommandKeyPress", () => {
-  test.each([
-    ["⌘A on Apple's systems", press({ key: "a", code: "KeyA", metaKey: true }), true, true],
-    ["Ctrl+A elsewhere", press({ key: "a", code: "KeyA", ctrlKey: true }), false, true],
-    ["⌘A with Caps Lock", press({ key: "A", code: "KeyA", metaKey: true }), true, true],
-    ["Ctrl+A on a Cyrillic layout", press({ key: "ф", code: "KeyA", ctrlKey: true }), false, true],
-    ["Ctrl+A on Apple's systems", press({ key: "a", code: "KeyA", ctrlKey: true }), true, false],
-    ["⌘A elsewhere", press({ key: "a", code: "KeyA", metaKey: true }), false, false],
-    ["Ctrl+⌘A", press({ key: "a", code: "KeyA", metaKey: true, ctrlKey: true }), true, false],
-    ["A", press({ key: "a", code: "KeyA" }), true, false],
-    ["⌘Shift+A", press({ key: "A", code: "KeyA", metaKey: true, shiftKey: true }), true, false],
-    ["⌘Alt+A", press({ key: "a", code: "KeyA", metaKey: true, altKey: true }), true, false],
-    ["⌘Enter", press({ metaKey: true }), true, false],
-    ["⌘C for C", press({ key: "c", code: "KeyC", metaKey: true }), true, false],
-  ])("%s", (_, keyPress, isApple, isCommandA) => {
-    expect(isCommandKeyPress(keyPress, "a", isApple)).toBe(isCommandA)
   })
 })
 

@@ -146,7 +146,7 @@ export function PanelBar({
         },
       })}
       className={`flex items-center gap-1 border-border bg-surface-raised px-3 py-[3px] select-none ${
-        isHandle ? "col-span-2 cursor-row-resize touch-none border-y" : "border-b"
+        isHandle ? "cursor-row-resize touch-none border-y" : "border-b"
       }`}
     >
       {commitTitle !== null ? (

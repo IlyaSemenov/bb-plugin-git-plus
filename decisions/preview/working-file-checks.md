@@ -4,13 +4,16 @@
 
 ## Chosen design
 
-The host checks the path of every change of a status response and every file of a diff response, and marks with `cannotOpen` those that fail:
+The host checks the path of every change of a status response and every file of a diff in Changes, and marks with `cannotOpen` those that fail:
 
 - the path from git must start with the workspace's path in the repository, which the plugin removes to name the file to bb's preview;
 - `realpath` must resolve it, through any symbolic links, to a regular file inside the workspace.
 
 It runs at most 16 checks at a time, and checks a status's changes after limiting them to the response budget, then limits them again with their marks.
 It does not check that the file is readable, so bb's preview may still fail to read it.
+
+In Log, the host skips these checks.
+Diff headers offer only path copying because bb opens the working file, which may differ from the historical version.
 
 ## Alternatives
 

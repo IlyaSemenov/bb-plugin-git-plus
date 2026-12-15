@@ -1,24 +1,24 @@
 // Reads the whole text of both sides of a changed file, so that its diff can expand its unmodified lines.
 
-import type { Change, FileTextsResult, Side } from "../../contracts/changes"
+import type { Change, FileTextsResult } from "../../contracts/changes"
 import { toPatchRevision } from "../../contracts/patch-revision"
 
-import { maxDiffJsonBytes, readFileDiff } from "./diff"
+import { type Comparison, maxDiffJsonBytes, readFileDiff } from "./diff"
 
 const unavailable = (message: string) => ({ outcome: "unavailable" as const, message })
 
 /**
- * Reads the texts of `change` on `side` of the repository at `root`.
+ * Reads the texts of `change` for `comparison` of the repository at `root`.
  *
  * It takes both sides from one diff that shows the whole file, so that they have the line endings and filters that git applied for the file's patch.
  */
 export async function readFileTexts(
   root: string,
-  side: Side,
+  comparison: Comparison,
   change: Change,
   signal?: AbortSignal,
 ): Promise<FileTextsResult> {
-  const diff = await readFileDiff(root, side, change, { extent: "whole", signal })
+  const diff = await readFileDiff(root, comparison, change, { extent: "whole", signal })
   if (diff.outcome === "error") return unavailable(diff.message)
   const tooLarge = unavailable("The file is too large to expand.")
   if (diff.outcome === "omitted") return tooLarge

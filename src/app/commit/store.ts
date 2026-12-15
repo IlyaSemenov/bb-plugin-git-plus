@@ -4,6 +4,7 @@ import type { z } from "zod"
 
 import type { serverContract } from "../../contracts/server"
 import { createKeyedStore, useKeyedState } from "../keyed-store"
+import { showView } from "../view"
 
 import { type CommitDraft, dropStaleAmend, emptyCommitDraft, type LastCommit } from "./draft"
 import { readStoredDraft, storeDraft } from "./draft-storage"
@@ -18,8 +19,6 @@ export interface CommitError {
 
 /** The commit of a review: the draft, and what became of the last attempt to commit it. */
 export interface CommitState {
-  /** Whether the commit panel is open, so that a tab that mounts again during a commit shows how it ends. */
-  isOpen: boolean
   draft: CommitDraft
   /** Whether Amend of the draft turned off because another commit became the last one, which the panel says until the user chooses again. */
   isAmendDropped: boolean
@@ -31,7 +30,6 @@ export interface CommitState {
 }
 
 const initialCommitState: CommitState = {
-  isOpen: false,
   draft: emptyCommitDraft,
   isAmendDropped: false,
   isCommitting: false,
@@ -139,8 +137,8 @@ export async function runCommit(
       isCommitting: false,
       // A hook may change the subject, so the bar names only what happened.
       notice: { text: draft.amendOf === null ? "Committed" : "Amended" },
-      isOpen: false,
     }),
     { isAutomatic: true },
   )
+  showView(reviewKey, "changes")
 }

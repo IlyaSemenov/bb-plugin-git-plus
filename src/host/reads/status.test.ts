@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest"
 
-import { decodeRecords, parseStatus } from "./status"
+import { decodeNulSeparated } from "./nul-separated"
+import { parseStatus } from "./status"
 
 /** Joins porcelain v2 records as `git status -z` prints them. */
 function toOutput(...records: (string | Buffer)[]) {
@@ -9,7 +10,7 @@ function toOutput(...records: (string | Buffer)[]) {
 
 /** Parses porcelain v2 records as `readStatus` does. */
 function parse(...records: (string | Buffer)[]) {
-  return parseStatus(decodeRecords(toOutput(...records)))
+  return parseStatus(decodeNulSeparated(toOutput(...records)))
 }
 
 /** A record field whose bytes are not UTF-8: `prefix` followed by the byte 0xff. */
@@ -210,14 +211,5 @@ describe("parseStatus", () => {
 
   test("rejects an unknown record", () => {
     expect(() => parse("x what")).toThrow("Unknown git status record")
-  })
-})
-
-describe("decodeRecords", () => {
-  test("tells apart a path that is not UTF-8 from one with a replacement character", () => {
-    expect(decodeRecords(toOutput(toInvalidField("? "), "? \uFFFD"))).toEqual([
-      { text: "? \uFFFD", valid: false },
-      { text: "? \uFFFD", valid: true },
-    ])
   })
 })

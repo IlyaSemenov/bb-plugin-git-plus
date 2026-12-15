@@ -5,6 +5,10 @@
 - [Committing with git on the host](commit/host-commit.md): `git commit` of the index through the plugin's host entry, rather than bb's `environments.commit`, which stages everything first.
 - [Keeping commit drafts in the browser](commit/draft-storage.md): the browser's local storage, one key for each thread and environment, rather than memory alone or the plugin's storage on the bb server.
 
+## Log
+
+- [Reviewing commit history](log/history.md) follows all parents in the log and shows each merge against its first parent.
+
 ## Preferences
 
 - [Keeping the view preferences in the browser](preferences/browser-storage.md): the browser's local storage, shared by every Sieve tab, rather than the plugin's storage on the bb server.
