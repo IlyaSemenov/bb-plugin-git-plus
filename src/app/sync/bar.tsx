@@ -54,7 +54,7 @@ function toCommitCount(command: SyncCommand, upstream: Upstream | undefined) {
 }
 
 /**
- * The bar above the lists with Fetch, Pull, and Push, which run the git command of the same name in `environmentId`, and Cancel while one runs.
+ * The bar above the lists with Fetch, Pull, and Push, each of which runs its git command in `environmentId` or cancels it while it runs.
  *
  * Pull and Push run once the user confirms them in a dialog: Pull's opens with the way to reconcile that it last confirmed in the environment, and Push's opens as plain `git push`.
  * A failed command's output shows below the bar until the next command starts or the user dismisses it.
@@ -96,26 +96,42 @@ export function SyncBar({
         {buttons.map(button => {
           const { command, icon, label } = button
           const count = toCommitCount(command, upstream)
+          const isRunning = running?.command === command
+          const cancelLabel = isRunning ? `Cancel git ${command}` : undefined
           return (
-            <WithTooltip key={command} text={`git ${command}`}>
+            <WithTooltip key={command} text={cancelLabel ?? `git ${command}`}>
               <button
+                // If the command ends during a click on Cancel, releasing the mouse must not start it again.
+                key={isRunning ? running.runId : command}
                 type="button"
                 tabIndex={-1}
-                disabled={running !== null}
+                aria-label={cancelLabel}
+                disabled={running !== null && !isRunning}
                 // Keeps the focus in the lists.
                 onMouseDown={event => event.preventDefault()}
                 onClick={() => {
+                  if (isRunning) {
+                    void cancelSync(environmentId, runId => cancel.mutate({ runId }))
+                    return
+                  }
                   const request = toInitialRequest(command, environmentId)
                   if (button.confirms) setConfirming({ label, request })
                   else start(request)
                 }}
-                className="flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-xs hover:bg-state-hover disabled:cursor-default disabled:text-muted-foreground disabled:hover:bg-transparent"
+                className="group/sync flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-xs hover:bg-state-hover disabled:cursor-default disabled:text-muted-foreground disabled:hover:bg-transparent"
               >
-                <Icon
-                  name={running?.command === command ? "Spinner" : icon}
-                  className="size-3.5"
-                  aria-hidden
-                />
+                {isRunning ? (
+                  <>
+                    <Icon name="Spinner" className="size-3.5 group-hover/sync:hidden" aria-hidden />
+                    <Icon
+                      name="X"
+                      className="hidden size-3.5 text-destructive group-hover/sync:block"
+                      aria-hidden
+                    />
+                  </>
+                ) : (
+                  <Icon name={icon} className="size-3.5" aria-hidden />
+                )}
                 {label}
                 {count !== null && (
                   <span className="rounded bg-state-hover px-1 tabular-nums">{count}</span>
@@ -127,17 +143,6 @@ export function SyncBar({
         <span className="flex-1" />
         {notice !== null && (
           <span className="min-w-0 truncate px-1 text-xs text-muted-foreground">{notice.text}</span>
-        )}
-        {running !== null && (
-          <button
-            type="button"
-            tabIndex={-1}
-            onMouseDown={event => event.preventDefault()}
-            onClick={() => void cancelSync(environmentId, runId => cancel.mutate({ runId }))}
-            className="cursor-pointer rounded px-2 py-0.5 text-xs hover:bg-state-hover"
-          >
-            Cancel
-          </button>
         )}
       </div>
       {confirming !== null && (

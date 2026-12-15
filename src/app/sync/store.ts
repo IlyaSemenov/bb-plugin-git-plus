@@ -14,7 +14,7 @@ export interface SyncError {
   isOutcomeUnknown: boolean
 }
 
-/** A sync command that runs, with the id of its run, which Cancel names. */
+/** A running sync command and the run id used to cancel it. */
 export interface SyncRun {
   command: SyncCommand
   runId: string

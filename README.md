@@ -116,7 +116,7 @@ They take no arguments unless you choose an option, so the repository's Git conf
   Check Set upstream as well to make that remote branch the upstream of yours: it runs `git push --set-upstream <remote> HEAD`.
   The dialog opens with To set to `default`, which runs `git push`, so that your configuration picks the destination; it shows the branch that Git says it pushes to, such as `default (origin/main)`, when Git names one.
   By default `git push` refuses a branch without an upstream; with Git's default push mode, `git config --global push.autoSetupRemote true` makes it set the upstream.
-- Cancel stops the running command.
+- To stop a running command, click its button again.
 - When git fails, its output shows below the bar until you close it or run another command.
 - Git cannot ask for a password or a passphrase here: set up a credential helper or an SSH agent on the machine of the workspace.
 
