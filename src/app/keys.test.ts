@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from "vitest"
 
-import { type TabKeyPress, toTabKeyAction } from "./keys"
+import { type AppKeyPress, toAppKeyAction } from "./keys"
 
 // bb provides the key matching at run time; this stands in for it by the key's position on a US layout, which the SDK's own matching covers for other layouts.
 vi.mock("@get-bb/plugin-sdk/app", () => ({
@@ -8,7 +8,7 @@ vi.mock("@get-bb/plugin-sdk/app", () => ({
     event.code === `Key${key.toUpperCase()}`,
 }))
 
-const press = (overrides: Partial<TabKeyPress>): TabKeyPress => ({
+const press = (overrides: Partial<AppKeyPress>): AppKeyPress => ({
   key: "a",
   code: "KeyA",
   metaKey: false,
@@ -19,7 +19,7 @@ const press = (overrides: Partial<TabKeyPress>): TabKeyPress => ({
   ...overrides,
 })
 
-describe("toTabKeyAction", () => {
+describe("toAppKeyAction", () => {
   test.each([
     ["⌘Enter", press({ key: "Enter", code: "Enter", metaKey: true }), { kind: "commit" }],
     ["Ctrl+Enter", press({ key: "Enter", code: "Enter", ctrlKey: true }), { kind: "commit" }],
@@ -46,7 +46,7 @@ describe("toTabKeyAction", () => {
     ["Page Down", press({ key: "PageDown", code: "PageDown" }), { kind: "scroll", direction: 1 }],
     ["Page Up", press({ key: "PageUp", code: "PageUp" }), { kind: "scroll", direction: -1 }],
   ])("%s", (_, keyPress, action) => {
-    expect(toTabKeyAction(keyPress)).toEqual(action)
+    expect(toAppKeyAction(keyPress)).toEqual(action)
   })
 
   test.each([
@@ -56,7 +56,7 @@ describe("toTabKeyAction", () => {
     ["Alt+F, which may be bb's full screen", press({ key: "ƒ", code: "KeyF", altKey: true })],
     ["O, which the lists take", press({ key: "o", code: "KeyO" })],
   ])("leaves %s", (_, keyPress) => {
-    expect(toTabKeyAction(keyPress)).toBeNull()
+    expect(toAppKeyAction(keyPress)).toBeNull()
   })
 
   test.each([
@@ -64,13 +64,13 @@ describe("toTabKeyAction", () => {
     ["W", press({ key: "w", code: "KeyW", repeat: true })],
     ["F", press({ key: "f", code: "KeyF", repeat: true })],
   ])("acts once on a held %s", (_, keyPress) => {
-    expect(toTabKeyAction(keyPress)).toBeNull()
+    expect(toAppKeyAction(keyPress)).toBeNull()
   })
 
   test.each([
     ["=", press({ key: "=", code: "Equal", repeat: true }), { kind: "zoom", zoom: "larger" }],
     ["Space", press({ key: " ", code: "Space", repeat: true }), { kind: "scroll", direction: 1 }],
   ])("repeats a held %s", (_, keyPress, action) => {
-    expect(toTabKeyAction(keyPress)).toEqual(action)
+    expect(toAppKeyAction(keyPress)).toEqual(action)
   })
 })

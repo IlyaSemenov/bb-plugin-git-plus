@@ -1,36 +1,34 @@
-// How the tab arranges the lists and the diff: the lists above the diff, or beside it in a tab as wide as bb's full-screen panel.
+import { type RefObject, useEffect, useLayoutEffect, useState } from "react"
 
-import { type RefObject, useLayoutEffect, useState } from "react"
-
-/** How the tab arranges the lists and the diff: tall puts the lists side by side above the diff, wide stacks them left of the diff. */
+/** How the container arranges the lists and the diff: tall puts the lists side by side above the diff, wide stacks them left of the diff. */
 export type Layout = "tall" | "wide"
 
-/** The key of the tab that switches the layout. */
+/** The key that switches the layout. */
 export const layoutKey = "f"
 
-/** How many times its height a tab's width must be to fit the wide layout. */
+/** How many times its height a container's width must be to fit the wide layout. */
 const wideAspectRatio = 1.25
 
-/** Returns the layout that fits a tab of `width` by `height` pixels. */
+/** Returns the layout that fits a container of `width` by `height` pixels. */
 export function toFittingLayout(width: number, height: number): Layout {
   return width >= height * wideAspectRatio ? "wide" : "tall"
 }
 
-/** The layout shown before the tab is measured, unless the user chose one. */
+/** The layout shown before the container is measured, unless the user chose one. */
 const defaultLayout: Layout = "tall"
 
-/** The layout that the user switched to while `fitting` fit the tab. */
+/** The layout that the user switched to while `fitting` fit the container. */
 export interface ChosenLayout {
   layout: Layout
   fitting: Layout
 }
 
-/** Returns `chosen` while `fitting` is the layout that fit the tab when the user chose, or while the tab is not measured yet, and null once another layout fits. */
+/** Returns `chosen` while `fitting` is the layout that fit the container when the user chose, or while the container is not measured yet, and null once another layout fits. */
 export function keepChosenLayout(chosen: ChosenLayout | null, fitting: Layout | null) {
   return fitting === null || chosen?.fitting === fitting ? chosen : null
 }
 
-/** Returns the layout to show: the one the user chose while {@link keepChosenLayout} keeps it, otherwise `fitting`, the one that fits, or the tall layout while the tab is not measured yet. */
+/** Returns the layout to show: the one the user chose while {@link keepChosenLayout} keeps it, otherwise `fitting`, the one that fits, or the tall layout while the container is not measured yet. */
 export function resolveLayout(fitting: Layout | null, chosen: ChosenLayout | null): Layout {
   return keepChosenLayout(chosen, fitting)?.layout ?? fitting ?? defaultLayout
 }
@@ -47,13 +45,13 @@ export function chooseOtherLayout(
 /** Returns the layout that fits the element of `ref`, or null until it is measured, and renders again when it changes. */
 export function useFittingLayout(ref: RefObject<HTMLElement | null>) {
   const [layout, setLayout] = useState<Layout | null>(null)
-  // Measured before the first paint, so that a wide tab does not show the tall layout first.
+  // Measured before the first paint, so that a wide container does not show the tall layout first.
   useLayoutEffect(() => {
     const element = ref.current
     if (element === null) return
     const measure = () => {
       const { clientWidth, clientHeight } = element
-      // A hidden tab has no size, which says nothing of its shape.
+      // A hidden container has no size, which says nothing of its shape.
       if (clientWidth === 0 || clientHeight === 0) return
       setLayout(toFittingLayout(clientWidth, clientHeight))
     }
@@ -63,6 +61,25 @@ export function useFittingLayout(ref: RefObject<HTMLElement | null>) {
     return () => observer.disconnect()
   }, [ref])
   return layout
+}
+
+/** Layout overrides by review for this app session. */
+const chosenLayouts = new Map<string, ChosenLayout>()
+
+/** Returns the layout of this review and a toggle that lasts until the container fits another layout. */
+export function useLayout(reviewKey: string, fittingLayout: Layout | null) {
+  const [chosenLayout, setChosenLayout] = useState(() => chosenLayouts.get(reviewKey) ?? null)
+  useEffect(() => {
+    if (chosenLayout === null) chosenLayouts.delete(reviewKey)
+    else chosenLayouts.set(reviewKey, chosenLayout)
+  }, [reviewKey, chosenLayout])
+  // Forgets the choice once another layout fits, so that it does not return with the earlier shape.
+  useEffect(() => {
+    setChosenLayout(current => keepChosenLayout(current, fittingLayout))
+  }, [fittingLayout])
+  const layout = resolveLayout(fittingLayout, chosenLayout)
+  const toggleLayout = () => setChosenLayout(current => chooseOtherLayout(fittingLayout, current))
+  return { layout, toggleLayout }
 }
 
 /** The narrowest a list gets, which fits its header with a truncated title and a count of five digits. */

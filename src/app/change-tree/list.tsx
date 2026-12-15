@@ -11,8 +11,8 @@ import {
   useState,
 } from "react"
 
+import { sieveListProps } from "../bb/focus"
 import { isApple } from "../shortcuts"
-import { sieveListProps } from "../sieve/focus"
 
 import { isCommandKeyPress, toListEnterAction, toRowClickAction } from "./keys"
 import { rowHeight, TreeRowView } from "./row"
@@ -71,7 +71,7 @@ interface ChangeListProps {
   onOpen(row: TreeRow): void
   /** Called on ⌘C or Ctrl+C with the paths of the selected files, to copy them. */
   onCopy(paths: readonly string[]): void
-  /** The focusable tree element, which the tab focuses. */
+  /** The focusable tree element, which the app focuses. */
   listRef: RefObject<HTMLDivElement | null>
 }
 

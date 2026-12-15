@@ -3,7 +3,7 @@
 import { useBbNavigate } from "@get-bb/plugin-sdk/app"
 import { useCallback, useMemo } from "react"
 
-import { toWorkspacePath } from "../contracts/changes"
+import { toWorkspacePath } from "../../contracts/changes"
 
 /** Opens the working copy of changed files of an environment in bb's preview tab, which reads them from the environment's machine. */
 export interface FileOpener {

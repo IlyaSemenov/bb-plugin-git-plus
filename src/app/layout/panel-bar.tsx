@@ -72,7 +72,7 @@ const toggles: readonly { option: DiffViewOption; icon: ReactNode; label: string
   { option: "lineNumbers", icon: lineNumbersGlyph, label: "Line numbers" },
 ]
 
-/** The buttons that zoom the diff, with their icons; 0 in the tab restores the size. */
+/** The buttons that zoom the diff, with their icons; 0 in the app restores the size. */
 const zooms: readonly { zoom: Exclude<DiffZoom, "reset">; icon: string; label: string }[] = [
   { zoom: "smaller", icon: "Minus", label: "Smaller text" },
   { zoom: "larger", icon: "Plus", label: "Larger text" },
@@ -84,7 +84,7 @@ function isInButton(target: EventTarget) {
 }
 
 /** The commit panel as the bar shows it: Commit… that opens it, or its title and Cancel in the same place while it is open. */
-interface CommitAction {
+export interface CommitAction {
   /** The title of the open panel, which takes the place of the diff, or null while it is closed. */
   title: string | null
   /** Whether Commit… can open the panel. */
@@ -102,13 +102,13 @@ interface CommitAction {
  *
  * In the tall layout, a drag of the bar outside its buttons sets the share of the lists, and a double click restores the default.
  */
-export function SieveBar({
+export function PanelBar({
   layout,
   onToggleLayout,
   containerRef,
   preferences,
   commit,
-  focusTab,
+  focusApp,
 }: {
   layout: Layout
   onToggleLayout(): void
@@ -116,14 +116,14 @@ export function SieveBar({
   containerRef: RefObject<HTMLElement | null>
   preferences: Preferences
   commit: CommitAction
-  /** Called on a click of a button, which does not take the focus, to bring the focus into the tab when it is elsewhere. */
-  focusTab(): void
+  /** Called on a click of a button, which does not take the focus, to bring the focus into the app when it is elsewhere. */
+  focusApp(): void
 }) {
   // The focus moves on the click rather than the press, so that a press released outside the button leaves it alone.
   const keepFocus = (event: MouseEvent) => event.preventDefault()
-  /** Returns a click handler that brings the focus into the tab and then runs `action`. */
+  /** Returns a click handler that brings the focus into the app and then runs `action`. */
   const toClickHandler = (action: () => void) => () => {
-    focusTab()
+    focusApp()
     action()
   }
   const isHandle = layout === "tall"

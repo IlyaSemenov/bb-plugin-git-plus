@@ -31,7 +31,7 @@ describe("choosing a layout", () => {
     expect(resolveLayout("tall", null)).toBe("tall")
   })
 
-  test("shows the tall layout before the tab is measured", () => {
+  test("shows the tall layout before the container is measured", () => {
     expect(resolveLayout(null, null)).toBe("tall")
   })
 
@@ -41,12 +41,12 @@ describe("choosing a layout", () => {
     expect(resolveLayout("tall", chooseOtherLayout("tall", chosen))).toBe("tall")
   })
 
-  test("keeps the choice before the tab is measured", () => {
+  test("keeps the choice before the container is measured", () => {
     const chosen: ChosenLayout = { layout: "wide", fitting: "tall" }
     expect(keepChosenLayout(chosen, null)).toBe(chosen)
   })
 
-  test("discards the choice once another layout fits, even when the tab returns to its earlier shape", () => {
+  test("discards the choice once another layout fits, even when the container returns to its earlier shape", () => {
     let chosen: ChosenLayout | null = chooseOtherLayout("tall", null)
     chosen = keepChosenLayout(chosen, "wide")
     expect(resolveLayout("wide", chosen)).toBe("wide")

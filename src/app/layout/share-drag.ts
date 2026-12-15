@@ -51,7 +51,7 @@ export function startShareDrag(
   const grabOffset = grabPosition - toStart(container.getBoundingClientRect()) - boundary
   let share: number | null = null
   let position = grabPosition
-  // A drag moves the parts directly through `onMove`, and the callers store the share only in `onEnd`, so that the preferences neither render the tab nor write the storage on every move.
+  // A drag moves the parts directly through `onMove`, and the callers store the share only in `onEnd`, so that the preferences neither render the app nor write the storage on every move.
   const onPointerMove = (move: globalThis.PointerEvent) => {
     if (move.pointerId !== pointerId) return
     const rect = container.getBoundingClientRect()

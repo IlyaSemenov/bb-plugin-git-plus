@@ -2,9 +2,9 @@
 
 import { definePluginApp } from "@get-bb/plugin-sdk/app"
 
-import { focusSieve, isFocusOnSieveList } from "./sieve/focus"
-import { isSieveTabListed, isSieveTabShowing, SieveTab, sieveTabRef } from "./sieve/tab"
-import { useIsSieveTabVisible } from "./sieve/tab-visibility"
+import { focusSieve, isFocusOnSieveList } from "./bb/focus"
+import { isSieveTabListed, isSieveTabShowing, SieveTab, sieveTabRef } from "./bb/tab"
+import { useIsSieveTabVisible } from "./bb/tab-visibility"
 
 export default definePluginApp(app => {
   app.slots.experimental_tab({

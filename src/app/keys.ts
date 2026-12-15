@@ -1,13 +1,12 @@
-// What keys do anywhere in the Git Sieve tab: those of the diff view, the layout, the diff's scroll, and the commit panel, rather than of the active list.
+// What keys do anywhere in the Git Sieve app: those of the diff view, the layout, the diff's scroll, and the commit panel, rather than of the active list.
 
 import { experimental_matchesShortcutKey } from "@get-bb/plugin-sdk/app"
 
-import { diffViewKeys, type DiffViewOption, type DiffZoom, diffZoomKeys } from "../preferences"
+import { layoutKey } from "./layout/layout"
+import { diffViewKeys, type DiffViewOption, type DiffZoom, diffZoomKeys } from "./preferences"
 
-import { layoutKey } from "./layout"
-
-/** A key press, with the fields that tell the tab's shortcuts apart. */
-export interface TabKeyPress {
+/** A key press, with the fields that tell the app's shortcuts apart. */
+export interface AppKeyPress {
   key: string
   code: string
   metaKey: boolean
@@ -17,8 +16,8 @@ export interface TabKeyPress {
   repeat: boolean
 }
 
-/** What a key press does in the tab. */
-export type TabKeyAction =
+/** What a key press does in the app. */
+export type AppKeyAction =
   | { kind: "view"; option: DiffViewOption }
   | { kind: "zoom"; zoom: DiffZoom }
   | { kind: "layout" }
@@ -34,12 +33,12 @@ const zoomsByKey: Readonly<Record<string, DiffZoom>> = Object.fromEntries(
 )
 
 /**
- * Returns what `press` does in the tab, or null for a press that the tab leaves alone, such as a key of the lists or a held toggle.
+ * Returns what `press` does in the app, or null for a press that the app leaves alone, such as a key of the lists or a held toggle.
  *
  * ⌘Enter or Ctrl+Enter opens the commit panel; W, U, and L toggle the diff view, F switches the layout, -, = or +, and 0 zoom the diff, and Space, Shift+Space, Page Down, and Page Up scroll it.
  * A held toggle acts once, while a held zoom or scroll repeats, as in editors.
  */
-export function toTabKeyAction(press: TabKeyPress): TabKeyAction | null {
+export function toAppKeyAction(press: AppKeyPress): AppKeyAction | null {
   if (press.key === "Enter" && (press.metaKey || press.ctrlKey) && !press.altKey) {
     return press.repeat ? null : { kind: "commit" }
   }
@@ -61,14 +60,14 @@ export function toTabKeyAction(press: TabKeyPress): TabKeyAction | null {
   return null
 }
 
-/** The elements that the tab leaves every key to, such as a text field or a select. */
+/** The elements that the app leaves every key to, such as a text field or a select. */
 const takesAllKeysSelector =
   "input:not([type=button], [type=checkbox], [type=radio], [type=reset], [type=submit]), textarea, select, [contenteditable]:not([contenteditable=false])"
 
-/** The controls that the tab leaves Space to, such as a button or a checkbox. */
+/** The controls that the app leaves Space to, such as a button or a checkbox. */
 const takesSpaceSelector = "button, input, summary"
 
-/** Whether the tab leaves a press of `key` to `target`, the element of the press: every key in a text field or a select, and Space on a control, such as a button. */
+/** Whether the app leaves a press of `key` to `target`, the element of the press: every key in a text field or a select, and Space on a control, such as a button. */
 export function isKeyOfTarget(target: Element, key: string) {
   if (target.closest(takesAllKeysSelector) !== null) return true
   return key === " " && target.closest(takesSpaceSelector) !== null

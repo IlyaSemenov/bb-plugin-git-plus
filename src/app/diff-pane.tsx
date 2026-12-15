@@ -16,8 +16,8 @@ import {
 } from "../contracts/changes"
 import { serverContract } from "../contracts/server"
 
+import type { FileOpener } from "./bb/open-file"
 import { useDiffExpansion } from "./diff-expansion"
-import type { FileOpener } from "./open-file"
 import { defaultDiffFontSize, type Preferences } from "./preferences"
 import { WithTooltip } from "./with-tooltip"
 
