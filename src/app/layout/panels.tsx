@@ -5,7 +5,7 @@ import { type ReactNode, type RefObject, useRef } from "react"
 import { defaultUnstagedShare, defaultWideListsShare, type Preferences } from "../preferences"
 
 import { type Layout, toTallColumns, toTallRows, toWideColumns, toWideListsRows } from "./layout"
-import { type CommitAction, PanelBar } from "./panel-bar"
+import { PanelBar } from "./panel-bar"
 import { Splitter } from "./splitter"
 
 /** Arranges the lists above or beside the panel while keeping their focus and scroll positions. */
@@ -17,7 +17,8 @@ export function Panels({
   staged,
   onToggleLayout,
   focusApp,
-  commit,
+  commitTitle,
+  commitNotice,
   children,
 }: {
   layout: Layout
@@ -27,7 +28,8 @@ export function Panels({
   staged: ReactNode
   onToggleLayout(): void
   focusApp(): void
-  commit: CommitAction
+  commitTitle: string | null
+  commitNotice: string | null
   children: ReactNode
 }) {
   const layoutRef = useRef<HTMLDivElement>(null)
@@ -91,7 +93,8 @@ export function Panels({
           focusApp={focusApp}
           containerRef={layoutRef}
           preferences={preferences}
-          commit={commit}
+          commitTitle={commitTitle}
+          commitNotice={commitNotice}
         />
         <div ref={diffRef} className={`min-h-0 overflow-auto ${isWide ? "flex-1" : "col-span-2"}`}>
           {children}

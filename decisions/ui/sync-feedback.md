@@ -3,9 +3,9 @@
 ## Chosen design
 
 When Fetch, Pull, or Push succeeds, a checkmark replaces the command's icon for one second or until another command starts.
-The bar provides a text status for screen readers.
+The top bar provides a text status for screen readers.
 Canceling a command restores its icon without a confirmation message.
-If the cancellation request fails while the command is still running, a message appears below the bar.
+If the cancellation request fails while the command is still running, a message appears below the top bar.
 
 ## Alternatives
 

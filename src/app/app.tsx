@@ -15,10 +15,10 @@ import { DiffPane } from "./diff-pane"
 import { isKeyOfTarget, toAppKeyAction } from "./keys"
 import { type Layout, useLayout } from "./layout/layout"
 import { Panels } from "./layout/panels"
+import { TopBar } from "./layout/top-bar"
 import { useNoticeExpiry } from "./notice"
 import { toggleDiffView, usePreferences, zoomDiff } from "./preferences"
 import { useSieve } from "./sieve/use-sieve"
-import { SyncBar } from "./sync/bar"
 
 /** The fraction of the diff pane's height that Space and Page Down scroll, keeping a few lines of context. */
 const diffPageFraction = 0.9
@@ -59,7 +59,7 @@ export function App({
   const last = lastCommit.data?.outcome === "available" ? lastCommit.data.commit : null
   const commit = experimental_useRpcMutation({ contract: serverContract, method: "commit" })
   const commitState = useCommitState(reviewKey)
-  const { notice } = commitState
+  const { notice: commitNotice } = commitState
   const isCommitOpen = commitState.isOpen
   // An amend that the user chose stays with its commit: when another one becomes the last, the amend turns off and the user chooses again.
   const isLastLoaded = lastCommit.data !== undefined
@@ -67,7 +67,7 @@ export function App({
     if (!isLastLoaded) return
     dropStaleCommitAmend(reviewKey, last)
   }, [reviewKey, isLastLoaded, last, commitState.draft, commitState.isCommitting])
-  useNoticeExpiry(notice, shown =>
+  useNoticeExpiry(commitNotice, shown =>
     // Clears only this notice, not one of a later commit.
     updateCommitState(reviewKey, state => (state.notice === shown ? { notice: null } : {})),
   )
@@ -156,12 +156,21 @@ export function App({
       onKeyDown={onKeyDown}
       className="flex h-full min-h-0 flex-col outline-none"
     >
-      <SyncBar
-        environmentId={environmentId}
-        upstream={changes?.upstream}
-        branch={changes?.branch}
-        remotes={changes?.remotes}
-        pushTarget={changes?.pushTarget}
+      <TopBar
+        sync={{
+          environmentId,
+          upstream: changes?.upstream,
+          branch: changes?.branch,
+          remotes: changes?.remotes,
+          pushTarget: changes?.pushTarget,
+        }}
+        viewSwitch={{
+          isCommitOpen,
+          canOpenCommit,
+          isCommitting: commitState.isCommitting,
+          onChanges: isCommitOpen ? closeCommit : focusActiveList,
+          onCommit: openCommit,
+        }}
       />
       <Panels
         layout={layout}
@@ -173,14 +182,8 @@ export function App({
         focusApp={() => {
           if (!appRef.current?.contains(document.activeElement)) focusAppRef.current?.()
         }}
-        commit={{
-          title: isCommitOpen ? toCommitTitle(commitState.draft, stagedCount) : null,
-          isEnabled: canOpenCommit,
-          isClosable: !commitState.isCommitting,
-          notice: notice?.text ?? null,
-          onOpen: openCommit,
-          onClose: closeCommit,
-        }}
+        commitTitle={isCommitOpen ? toCommitTitle(commitState.draft, stagedCount) : null}
+        commitNotice={commitNotice?.text ?? null}
       >
         {isCommitOpen ? (
           <CommitPanel

@@ -10,7 +10,7 @@ Unlike marking a file as viewed, staging keeps a copy of the file as you staged 
 When something needs work, ask the agent to fix it, and review the updated diff.
 Ask the agent not to stage or commit on its own, or its changes skip your review.
 
-> The screenshot does not yet show the sync bar with [Fetch, Pull, and Push](#fetch-pull-and-push) buttons.
+> The screenshot does not yet show the top bar with [Fetch, Pull, and Push](#fetch-pull-and-push) and the switch between Changes and Commit.
 
 ## Install
 
@@ -32,10 +32,11 @@ To use another shortcut, rebind "Git Sieve: toggle" in Settings → Keyboard.
 
 With the lists above the diff, the tab has these parts:
 
-- **Sync bar**, top: buttons that [fetch, pull, and push](#fetch-pull-and-push); Pull shows how many commits the branch is behind its upstream, and Push how many it is ahead, as Git last saw the upstream.
-- **Unstaged**, below the sync bar on the left: the changes in the working tree, including untracked files.
+- **Top bar**: [Fetch, Pull, and Push](#fetch-pull-and-push) on the left, and a switch between Changes and [Commit](#commit) on the right.
+  Pull shows how many commits the branch is behind its upstream, and Push how many it is ahead, as Git last saw the upstream.
+- **Unstaged**, below the top bar on the left: the changes in the working tree, including untracked files.
 - **Staged**, beside it on the right: the changes in the index.
-- **Bar** between the lists and the diff: buttons for the diff view and the layout on the left, and Commit… on the right, which opens the [commit panel](#commit).
+- **Bar** between the lists and the diff: buttons for the diff view and the layout.
 - **Diff**, bottom: the changes of the highlighted files and directories, each file under its path; click the path to open the file in a tab.
 
 Drag a border between the parts to resize them, or double-click it to restore their sizes.
@@ -72,9 +73,10 @@ These keys also work outside the lists, such as after a click in the diff:
 
 ## Commit
 
-Press <kbd>⌘Enter</kbd>, or click Commit… on the bar, to commit the staged changes.
+Press <kbd>⌘Enter</kbd> or choose Commit on the top bar to open the commit panel in place of the diff.
 Write the subject and press <kbd>Enter</kbd> to commit, or press <kbd>Tab</kbd> to write a description too and commit with <kbd>⌘Enter</kbd> (<kbd>Ctrl+Enter</kbd> on Windows and Linux).
-Each thread keeps its draft when you close the panel or reload bb.
+To return to the diff, choose Changes or press <kbd>Esc</kbd> in the commit panel.
+Each thread keeps its draft when you switch views or reload bb.
 
 Turn on **Amend last commit** to replace the last commit with the staged changes and the message; with an empty message, it fills in the last commit's message, so you can amend the message alone with nothing staged.
 
@@ -83,7 +85,7 @@ If the panel loses contact with bb while committing, check the repository before
 
 ## Fetch, pull, and push
 
-Click Fetch, Pull, or Push on the sync bar to run `git fetch`, `git pull`, or `git push` in the workspace, as you would in a terminal: the repository's Git configuration decides what they do, such as whether Pull rebases.
+Click Fetch, Pull, or Push on the top bar to run `git fetch`, `git pull`, or `git push` in the workspace, as you would in a terminal: the repository's Git configuration decides what they do, such as whether Pull rebases.
 Pull and Push ask for confirmation in a dialog with these options:
 
 - To pull a branch that diverged from its upstream, choose Merge or Rebase in the Pull dialog.

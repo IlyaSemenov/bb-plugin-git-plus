@@ -1,6 +1,6 @@
 # Fetching, pulling, and pushing with plain git commands
 
-Fetch, Pull, and Push on the sync bar run `git fetch`, `git pull`, and `git push`, with no arguments unless the user chooses an option, on the machine of the thread's workspace, through Git Sieve's own host entry, as a shortcut for the same command in a terminal there.
+Fetch, Pull, and Push on the top bar run `git fetch`, `git pull`, and `git push`, with no arguments unless the user chooses an option, on the machine of the thread's workspace, through Git Sieve's own host entry, as a shortcut for the same command in a terminal there.
 
 ## Chosen design
 

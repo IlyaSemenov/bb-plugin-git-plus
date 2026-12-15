@@ -1,4 +1,4 @@
-// The bar of the diff: the toggles of its view and of the layout, and the commit button.
+// The bar of the diff: view and layout controls, or the title of the open commit panel.
 
 import { experimental_Icon as Icon } from "@get-bb/plugin-sdk/app"
 import type { MouseEvent, PointerEvent, ReactNode, RefObject } from "react"
@@ -16,7 +16,7 @@ import {
   updatePreferences,
   zoomDiff,
 } from "../preferences"
-import { commitKey, toShortcutTitle } from "../shortcuts"
+import { toShortcutTitle } from "../shortcuts"
 import { WithTooltip } from "../with-tooltip"
 
 import { type Layout, layoutKey, toTallRows } from "./layout"
@@ -83,20 +83,6 @@ function isInButton(target: EventTarget) {
   return target instanceof Element && target.closest("button") !== null
 }
 
-/** The commit panel as the bar shows it: Commit… that opens it, or its title and Cancel in the same place while it is open. */
-export interface CommitAction {
-  /** The title of the open panel, which takes the place of the diff, or null while it is closed. */
-  title: string | null
-  /** Whether Commit… can open the panel. */
-  isEnabled: boolean
-  /** Whether Cancel can close the panel, which it cannot while it commits. */
-  isClosable: boolean
-  /** What the commit that was just made did, such as "Committed", or null. */
-  notice: string | null
-  onOpen(): void
-  onClose(): void
-}
-
 /**
  * The bar of the diff, which in the `layout` of `containerRef` lies between the lists and the diff when tall, or above the diff when wide.
  *
@@ -107,7 +93,8 @@ export function PanelBar({
   onToggleLayout,
   containerRef,
   preferences,
-  commit,
+  commitTitle,
+  commitNotice,
   focusApp,
 }: {
   layout: Layout
@@ -115,7 +102,10 @@ export function PanelBar({
   /** The grid of the lists, the bar, and the diff, whose height the share divides in the tall layout. */
   containerRef: RefObject<HTMLElement | null>
   preferences: Preferences
-  commit: CommitAction
+  /** The title of the commit panel, or null when the diff is visible. */
+  commitTitle: string | null
+  /** The brief "Committed" or "Amended" message, or null when hidden. */
+  commitNotice: string | null
   /** Called on a click of a button, which does not take the focus, to bring the focus into the app when it is elsewhere. */
   focusApp(): void
 }) {
@@ -159,9 +149,9 @@ export function PanelBar({
         isHandle ? "col-span-2 cursor-row-resize touch-none border-y" : "border-b"
       }`}
     >
-      {commit.title !== null ? (
+      {commitTitle !== null ? (
         // As tall as the buttons, so that the lists do not move when the panel opens.
-        <span className="px-1 text-xs leading-5 font-semibold">{commit.title}</span>
+        <span className="px-1 text-xs leading-5 font-semibold">{commitTitle}</span>
       ) : (
         <>
           {toggles.map(({ option, icon, label }) => (
@@ -223,37 +213,9 @@ export function PanelBar({
         </>
       )}
       <span className="flex-1" />
-      {commit.title === null && commit.notice !== null && (
-        <span className="min-w-0 truncate px-1 text-xs text-muted-foreground">{commit.notice}</span>
+      {commitTitle === null && commitNotice !== null && (
+        <span className="min-w-0 truncate px-1 text-xs text-muted-foreground">{commitNotice}</span>
       )}
-      {/* Cancel takes the place of Commit…, which it undoes, so that a double click on Commit… leaves the panel closed. */}
-      <WithTooltip
-        text={
-          commit.title === null
-            ? toShortcutTitle("Commit", commitKey.label)
-            : toShortcutTitle("Cancel", "Esc")
-        }
-      >
-        <button
-          type="button"
-          tabIndex={-1}
-          aria-keyshortcuts={commit.title === null ? commitKey.ariaKeyshortcuts : "Escape"}
-          disabled={commit.title === null ? !commit.isEnabled : !commit.isClosable}
-          onMouseDown={keepFocus}
-          onClick={toClickHandler(commit.title === null ? commit.onOpen : commit.onClose)}
-          className="cursor-pointer rounded px-2 py-0.5 text-xs hover:bg-state-hover disabled:cursor-default disabled:text-muted-foreground disabled:hover:bg-transparent"
-        >
-          {/* Both labels in one cell, so that the button keeps the width of the longer and a double click lands on it twice. */}
-          <span className="grid">
-            <span className={`col-start-1 row-start-1 ${commit.title === null ? "" : "invisible"}`}>
-              Commit…
-            </span>
-            <span className={`col-start-1 row-start-1 ${commit.title === null ? "invisible" : ""}`}>
-              Cancel
-            </span>
-          </span>
-        </button>
-      </WithTooltip>
     </div>
   )
 }

@@ -1,4 +1,4 @@
-// The bar above the lists that fetches, pulls, and pushes, with what the last command said.
+// Fetch, Pull, and Push and their confirmation dialogs.
 
 import { experimental_Icon as Icon, experimental_useRpcMutation } from "@get-bb/plugin-sdk/app"
 import { useState } from "react"
@@ -57,12 +57,11 @@ function toCommitCount(command: SyncCommand, upstream: Upstream | undefined) {
 }
 
 /**
- * The bar above the lists with Fetch, Pull, and Push, each of which runs its git command in `environmentId` or cancels it while it runs.
+ * The buttons that run a git command in `environmentId` or cancel it while it runs.
  *
  * Pull and Push run once the user confirms them in a dialog: Pull's opens with the way to reconcile that it last confirmed in the environment, and Push's opens as plain `git push`.
- * A failed command's output shows below the bar until the next command starts or the user dismisses it.
  */
-export function SyncBar({
+export function SyncControls({
   environmentId,
   upstream,
   branch,
@@ -81,7 +80,7 @@ export function SyncBar({
 }) {
   const sync = experimental_useRpcMutation({ contract: serverContract, method: "sync" })
   const cancel = experimental_useRpcMutation({ contract: serverContract, method: "cancelSync" })
-  const { running, error, notice } = useSyncState(environmentId)
+  const { running, notice } = useSyncState(environmentId)
   // The command that the dialog asks for, with the options chosen so far.
   const [confirming, setConfirming] = useState<{ label: string; request: SyncRequest } | null>(null)
   const succeeded = notice && "succeeded" in notice ? notice.succeeded : null
@@ -99,7 +98,7 @@ export function SyncBar({
 
   return (
     <>
-      <div className="flex items-center gap-1 border-b border-border bg-surface-raised px-3 py-[3px] select-none">
+      <div className="flex flex-wrap items-center gap-1">
         {buttons.map(button => {
           const { command, icon, label } = button
           const count = toCommitCount(command, upstream)
@@ -155,11 +154,6 @@ export function SyncBar({
           {succeeded && `git ${succeeded} succeeded`}
         </span>
       </div>
-      {notice && "text" in notice && (
-        <div role="alert" className="border-b border-border px-3 py-2 text-xs text-destructive">
-          {notice.text}
-        </div>
-      )}
       {confirming !== null && (
         <SyncConfirmDialog
           label={confirming.label}
@@ -187,32 +181,6 @@ export function SyncBar({
             onChange={request => setConfirming({ ...confirming, request })}
           />
         </SyncConfirmDialog>
-      )}
-      {error !== null && (
-        <section
-          role="alert"
-          className="flex max-h-40 min-h-0 flex-col gap-1 border-b border-border px-3 py-2 text-xs"
-        >
-          <div className="flex items-center gap-1 font-medium text-destructive">
-            <Icon name="AlertTriangle" className="size-3.5 shrink-0" aria-hidden />
-            <span className="flex-1">
-              git {error.command} {error.isOutcomeUnknown ? "outcome unknown" : "failed"}
-            </span>
-            <button
-              type="button"
-              tabIndex={-1}
-              aria-label="Dismiss"
-              onMouseDown={event => event.preventDefault()}
-              onClick={() => updateSyncState(environmentId, () => ({ error: null }))}
-              className="flex size-5 cursor-pointer items-center justify-center rounded text-muted-foreground hover:bg-state-hover"
-            >
-              <Icon name="X" className="size-3.5" aria-hidden />
-            </button>
-          </div>
-          <pre className="min-h-0 overflow-auto font-mono leading-snug whitespace-pre-wrap">
-            {error.message}
-          </pre>
-        </section>
       )}
     </>
   )
