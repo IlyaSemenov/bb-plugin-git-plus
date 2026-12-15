@@ -26,7 +26,8 @@ It works with threads on remote machines too: Git runs on the machine that holds
 ## Usage
 
 Press <kbd>⌘G</kbd> (<kbd>Ctrl+G</kbd> on Windows and Linux) in a thread to open the Git Sieve tab of its side panel, or click its funnel icon in the tab strip.
-If the tab is already open, use the same shortcut to focus Git Sieve or close the side panel.
+If the tab is open, the shortcut focuses Git Sieve.
+If Git Sieve already has focus, it closes the side panel.
 The tab appears in every thread whose workspace is a Git repository.
 To use another shortcut, rebind "Git Sieve: toggle" in Settings → Keyboard.
 

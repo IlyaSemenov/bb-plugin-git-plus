@@ -1,6 +1,26 @@
-import { describe, expect, test, vi } from "vitest"
+import { afterEach, describe, expect, test, vi } from "vitest"
 
-import { focusSieve, registerFocusTarget } from "./focus"
+import { focusSieve, isSieveFocused, registerFocusTarget, toSieveRootProps } from "./focus"
+
+describe("isSieveFocused", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  test("counts a focused commit input only in its own thread", () => {
+    const props: Record<string, string> = toSieveRootProps("thread-a")
+    const root = { getAttribute: (name: string) => props[name] }
+    const input = { closest: () => root }
+    vi.stubGlobal("document", { activeElement: input })
+    expect(isSieveFocused("thread-a")).toBe(true)
+    expect(isSieveFocused("thread-b")).toBe(false)
+  })
+
+  test("ignores focus outside Git Sieve", () => {
+    vi.stubGlobal("document", { activeElement: { closest: () => null } })
+    expect(isSieveFocused("thread-a")).toBe(false)
+  })
+})
 
 describe("focusSieve", () => {
   test("focuses the tab of the command's thread among several", () => {

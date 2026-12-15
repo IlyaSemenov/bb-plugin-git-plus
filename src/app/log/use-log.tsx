@@ -3,7 +3,6 @@ import { type KeyboardEvent, useId, useLayoutEffect, useRef } from "react"
 
 import { logPageSize } from "../../contracts/log"
 import { serverContract } from "../../contracts/server"
-import { sieveListProps } from "../bb/focus"
 
 import { type LogCursor, moveLogCursor } from "./cursor"
 import { formatLocalTime } from "./time"
@@ -76,7 +75,6 @@ export function useLog({
         </p>
       )}
       <div
-        {...sieveListProps}
         ref={listRef}
         role="listbox"
         aria-label="Commit history"

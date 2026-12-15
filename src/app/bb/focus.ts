@@ -10,12 +10,6 @@ export function toSieveRootProps(threadId: string) {
   return { [sieveRootAttribute]: threadId }
 }
 
-/** The attribute that marks the change lists and commit log of a Git Sieve tab. */
-const sieveListAttribute = "data-git-sieve-list"
-
-/** The props that mark a list of a Git Sieve tab. */
-export const sieveListProps = { [sieveListAttribute]: "" }
-
 /** The focus callbacks of the shown Git Sieve tabs, by thread: each returns whether it took the focus. */
 const focusTargets = new Map<string, () => boolean>()
 
@@ -35,11 +29,10 @@ export function useSieveFocusTarget(threadId: string, isVisible: boolean, focus:
   }, [threadId, isVisible, focus])
 }
 
-/** Whether the focus is on a list of the Git Sieve tab of `threadId`, rather than elsewhere in it, such as on a button of the diff. */
-export function isFocusOnSieveList(threadId: string) {
-  const active = document.activeElement
-  if (active?.hasAttribute(sieveListAttribute) !== true) return false
-  return active.closest(`[${sieveRootAttribute}]`)?.getAttribute(sieveRootAttribute) === threadId
+/** Whether the Git Sieve tab of `threadId` or any of its descendants has focus. */
+export function isSieveFocused(threadId: string) {
+  const root = document.activeElement?.closest(`[${sieveRootAttribute}]`)
+  return root?.getAttribute(sieveRootAttribute) === threadId
 }
 
 /** Moves the focus into the shown Git Sieve tab of `threadId`; returns false when none takes it. */

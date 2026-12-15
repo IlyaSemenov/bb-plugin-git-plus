@@ -2,7 +2,7 @@
 
 import { definePluginApp } from "@get-bb/plugin-sdk/app"
 
-import { focusSieve, isFocusOnSieveList } from "./bb/focus"
+import { focusSieve, isSieveFocused } from "./bb/focus"
 import { isSieveTabListed, isSieveTabShowing, SieveTab, sieveTabRef } from "./bb/tab"
 import { useIsSieveTabVisible } from "./bb/tab-visibility"
 
@@ -22,8 +22,7 @@ export default definePluginApp(app => {
     defaultShortcut: { key: "g", mod: true },
     isAvailable: ({ panel }) => isSieveTabListed(panel),
     run: ({ panel, threadId }) => {
-      // While the tab shows, the shortcut brings the focus to its list first, and closes the panel only from a list.
-      if (threadId !== null && isSieveTabShowing(panel) && !isFocusOnSieveList(threadId)) {
+      if (threadId !== null && isSieveTabShowing(panel) && !isSieveFocused(threadId)) {
         focusSieve(threadId)
         return
       }

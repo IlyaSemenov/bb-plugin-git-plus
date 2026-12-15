@@ -11,7 +11,6 @@ import {
   useState,
 } from "react"
 
-import { sieveListProps } from "../bb/focus"
 import { isCommandKeyPress } from "../keys"
 import { isApple } from "../shortcuts"
 
@@ -218,7 +217,6 @@ export function ChangeList({
       <div
         ref={listRef}
         role="tree"
-        {...sieveListProps}
         aria-label={title}
         aria-multiselectable
         aria-activedescendant={cursorIndex === -1 ? undefined : `${id}-${cursorIndex}`}
