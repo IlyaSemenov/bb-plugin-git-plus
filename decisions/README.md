@@ -34,6 +34,7 @@
 - [Laying out a wide tab](ui/wide-layout.md): the lists beside the diff when the tab is wide, such as bb's full-screen panel, with <kbd>F</kbd> to switch, rather than a full-screen overlay of the plugin's own.
 - [Showing bb's tooltips](ui/bb-tooltips.md): bb's tooltip component, vendored from its plugin registry, rather than the browser's `title` tooltips or a tooltip of the plugin's own.
 - [Canceling a sync command](ui/cancel-sync.md) with a second click on its button keeps the sync bar compact and the buttons in place.
+- [Showing sync results](ui/sync-feedback.md) uses a brief checkmark on the button for success and no message for cancellation, leaving the right side of the bar free.
 
 ## Writing a decision
 

@@ -11,5 +11,5 @@ Pull and Push start only after confirmation in a dialog.
 
 ## Alternatives
 
-- **A separate Cancel button** makes cancellation easier to find and avoids accidental cancellation on a double click, but takes space away from notices in the sync bar.
+- **A separate Cancel button** makes cancellation easier to find and avoids accidental cancellation on a double click, but needs extra room in the sync bar.
 - **Changing the button's label to Cancel** makes the action clear without hovering, but hides the command name and can shift neighboring buttons if the label changes width.

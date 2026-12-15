@@ -2,22 +2,26 @@
 
 import { useEffect, useRef } from "react"
 
-/** How long a bar shows what an action just did. */
-const noticeMs = 6000
+/** The default time in milliseconds that a bar shows a notice. */
+const defaultNoticeMs = 6000
 
-/** Calls `clear` with `notice` once it has shown for its time; each new notice object starts its own time. */
+/**
+ * Calls `clear` with `notice` after `durationMs` milliseconds.
+ * A new notice object or a change in duration restarts the timer.
+ */
 export function useNoticeExpiry<Notice extends object>(
   notice: Notice | null,
   clear: (notice: Notice) => void,
+  durationMs = defaultNoticeMs,
 ) {
-  // The latest `clear`, which callers create on each render, so that only a new notice restarts the time.
+  // The latest `clear`, which callers create on each render, so that rendering again does not restart the timer.
   const clearRef = useRef(clear)
   useEffect(() => {
     clearRef.current = clear
   })
   useEffect(() => {
     if (notice === null) return
-    const timer = setTimeout(() => clearRef.current(notice), noticeMs)
+    const timer = setTimeout(() => clearRef.current(notice), durationMs)
     return () => clearTimeout(timer)
-  }, [notice])
+  }, [notice, durationMs])
 }

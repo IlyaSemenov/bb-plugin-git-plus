@@ -14,6 +14,9 @@ import { readRememberedReconcile, rememberReconcile } from "./remembered-reconci
 import { cancelSync, runSync, updateSyncState, useSyncState } from "./store"
 import { toUpstreamText } from "./upstream-text"
 
+/** How long a sync button shows a checkmark in place of its icon after its command succeeds. */
+const successMarkMs = 1000
+
 /** A button of the bar. */
 interface SyncButton {
   command: SyncCommand
@@ -81,9 +84,13 @@ export function SyncBar({
   const { running, error, notice } = useSyncState(environmentId)
   // The command that the dialog asks for, with the options chosen so far.
   const [confirming, setConfirming] = useState<{ label: string; request: SyncRequest } | null>(null)
-  useNoticeExpiry(notice, shown =>
+  const succeeded = notice && "succeeded" in notice ? notice.succeeded : null
+  useNoticeExpiry(
+    notice,
     // Clears only this notice, not one of a later command.
-    updateSyncState(environmentId, state => (state.notice === shown ? { notice: null } : {})),
+    shown =>
+      updateSyncState(environmentId, state => (state.notice === shown ? { notice: null } : {})),
+    succeeded ? successMarkMs : undefined,
   )
   const start = (request: SyncRequest) =>
     void runSync(environmentId, request.command, runId =>
@@ -130,7 +137,11 @@ export function SyncBar({
                     />
                   </>
                 ) : (
-                  <Icon name={icon} className="size-3.5" aria-hidden />
+                  <Icon
+                    name={succeeded === command ? "Check" : icon}
+                    className="size-3.5"
+                    aria-hidden
+                  />
                 )}
                 {label}
                 {count !== null && (
@@ -140,11 +151,15 @@ export function SyncBar({
             </WithTooltip>
           )
         })}
-        <span className="flex-1" />
-        {notice !== null && (
-          <span className="min-w-0 truncate px-1 text-xs text-muted-foreground">{notice.text}</span>
-        )}
+        <span role="status" className="sr-only">
+          {succeeded && `git ${succeeded} succeeded`}
+        </span>
       </div>
+      {notice && "text" in notice && (
+        <div role="alert" className="border-b border-border px-3 py-2 text-xs text-destructive">
+          {notice.text}
+        </div>
+      )}
       {confirming !== null && (
         <SyncConfirmDialog
           label={confirming.label}

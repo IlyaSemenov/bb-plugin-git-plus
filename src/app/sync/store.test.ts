@@ -16,6 +16,21 @@ function deferSync() {
 }
 
 describe("runSync", () => {
+  test.each(["fetch", "pull", "push"] as const)(
+    "marks a successful %s and clears the mark on the next run",
+    async command => {
+      const environment = `success-${command}`
+      await runSync(environment, command, async () => ({ outcome: "done" }))
+      expect(getSyncState(environment).notice).toEqual({ succeeded: command })
+
+      const sync = deferSync()
+      const running = runSync(environment, command, sync.send)
+      expect(getSyncState(environment).notice).toBeNull()
+      sync.settle({ outcome: "canceled" })
+      await running
+    },
+  )
+
   test("delivers a cancel to a tab that mounted again during the command", async () => {
     const sync = deferSync()
     const stopUnmounted = subscribeSyncState("run-1", () => {})
@@ -28,7 +43,7 @@ describe("runSync", () => {
     await running
     expect({ during, after: getSyncState("run-1") }).toEqual({
       during: { command: "push", runId: sync.send.mock.calls[0]?.[0] },
-      after: { running: null, error: null, notice: { text: "Canceled" } },
+      after: { running: null, error: null, notice: null },
     })
     expect(remounted).toHaveBeenCalled()
     stopRemounted()
@@ -129,6 +144,6 @@ describe("cancelSync", () => {
     await running
     failCancel(new Error("Connection lost."))
     await canceling
-    expect(getSyncState("cancel-3").notice).toEqual({ text: "Pushed" })
+    expect(getSyncState("cancel-3").notice).toEqual({ succeeded: "push" })
   })
 })

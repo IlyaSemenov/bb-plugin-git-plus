@@ -26,8 +26,11 @@ export interface SyncState {
   running: SyncRun | null
   /** The last command when git refused it or its answer was lost, until the next one starts or the user dismisses it. */
   error: SyncError | null
-  /** What the last command did, such as "Pushed", as a new object for each command, so that each shows for its full time; null when nothing shows. */
-  notice: { text: string } | null
+  /**
+   * The command that succeeded or a failed attempt to cancel the running command, or null when neither shows.
+   * Each notice needs a fresh object to restart the bar's timer even when the message repeats.
+   */
+  notice: { succeeded: SyncCommand } | { text: string } | null
 }
 
 const initialSyncState: SyncState = { running: null, error: null, notice: null }
@@ -51,15 +54,9 @@ export function useSyncState(environmentId: string) {
 /** What the server answers to a sync command. */
 type SyncResult = z.output<(typeof serverContract)["sync"]["output"]>
 
-/** The notice of each command that succeeds. */
-const doneNotices: Record<SyncCommand, string> = {
-  fetch: "Fetched",
-  pull: "Pulled",
-  push: "Pushed",
-}
-
 /**
- * Runs `command` in `environmentId` through `send` as a new run, and keeps its outcome in the store, so that the tab that shows the environment sees it even if it mounted again meanwhile: a notice when it succeeds or stops, the error otherwise.
+ * Runs `command` in `environmentId` through `send` and keeps the result for tabs that remount during the run.
+ * Success leaves a notice, failure leaves an error, and cancellation clears both.
  *
  * A lost answer is an error whose outcome is unknown, since git may have run, such as a push that the remote took.
  */
@@ -90,18 +87,15 @@ export async function runSync(
     }))
     return
   }
-  updateSyncState(environmentId, () =>
-    result.outcome === "done"
-      ? { running: null, notice: { text: doneNotices[command] } }
-      : result.outcome === "canceled"
-        ? { running: null, notice: { text: "Canceled" } }
-        : {
-            running: null,
-            error: { command, message: result.message, isOutcomeUnknown: false },
-            // Such as a notice that a cancel failed, which the result settles.
-            notice: null,
-          },
-  )
+  updateSyncState(environmentId, () => ({
+    running: null,
+    // Any result supersedes a failed attempt to cancel the command.
+    notice: result.outcome === "done" ? { succeeded: command } : null,
+    error:
+      result.outcome === "failed" || result.outcome === "not_applicable"
+        ? { command, message: result.message, isOutcomeUnknown: false }
+        : null,
+  }))
 }
 
 /** Asks through `send` to stop the command that runs in `environmentId`, and leaves a notice when the request fails while that run goes on. */
