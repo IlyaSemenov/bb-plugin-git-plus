@@ -4,6 +4,7 @@ import { experimental_matchesShortcutKey } from "@get-bb/plugin-sdk/app"
 import {
   type KeyboardEvent,
   type MouseEvent,
+  type ReactNode,
   type RefObject,
   useEffect,
   useId,
@@ -52,7 +53,7 @@ interface ChangeListProps {
   /** The visible rows of the tree. */
   rows: readonly TreeRow[]
   /** What the list says when it has no rows. */
-  placeholder: string
+  placeholder: ReactNode
   state: TreeState
   onStateChange(state: TreeState): void
   /** Whether the diff pane shows this list's selection. */

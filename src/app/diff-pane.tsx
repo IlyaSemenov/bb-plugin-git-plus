@@ -19,6 +19,7 @@ import { serverContract } from "../contracts/server"
 
 import type { FileOpener } from "./bb/open-file"
 import { useDiffExpansion } from "./diff-expansion"
+import { NoChanges } from "./no-changes"
 import { defaultDiffFontSize, type Preferences } from "./preferences"
 import { WithTooltip } from "./with-tooltip"
 
@@ -89,7 +90,13 @@ export function DiffPane({ environmentId, selection, enabled, view, headers }: D
   const last = useRef<{ listKey: string; data: NonNullable<typeof query.data> } | null>(null)
   if (query.data !== undefined) last.current = { listKey, data: query.data }
 
-  if (paths?.length === 0) return <Message>No changes</Message>
+  if (paths?.length === 0) {
+    return (
+      <Message>
+        <NoChanges />
+      </Message>
+    )
+  }
   if (!isSendable) {
     return <Message>Select at most {maxSelectedPaths} entries to see their diffs.</Message>
   }
@@ -150,7 +157,11 @@ function Files({
       {refreshError !== null && (
         <p className="text-xs text-destructive">Could not refresh the diff: {refreshError}</p>
       )}
-      {diffs.files.length === 0 && <p className="text-xs text-muted-foreground">No changes</p>}
+      {diffs.files.length === 0 && (
+        <p className="text-xs">
+          <NoChanges />
+        </p>
+      )}
       {diffs.files.map(file => (
         <FileDiffView
           key={file.path}

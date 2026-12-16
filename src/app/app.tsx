@@ -18,6 +18,7 @@ import { type Layout, useLayout } from "./layout/layout"
 import { Panels } from "./layout/panels"
 import { TopBar } from "./layout/top-bar"
 import { useLog } from "./log/use-log"
+import { NoChanges } from "./no-changes"
 import { useNoticeExpiry } from "./notice"
 import { toggleDiffView, usePreferences, zoomDiff } from "./preferences"
 import { isApple } from "./shortcuts"
@@ -99,7 +100,7 @@ export function App({
     unstagedShare: preferences.unstagedShare,
     changes,
     placeholder:
-      changes !== null ? "No changes" : status.error === null ? "Loading…" : "Not available",
+      changes !== null ? <NoChanges /> : status.error === null ? "Loading…" : "Not available",
     opener,
     onCopy: copyPath.copy,
   })

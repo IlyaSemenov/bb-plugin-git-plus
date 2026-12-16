@@ -1,7 +1,7 @@
 // The paired Unstaged and Staged lists of a review.
 
 import { experimental_showErrorToast, experimental_useRpcMutation } from "@get-bb/plugin-sdk/app"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react"
 
 import { maxSelectedPaths, type Side, type WorkingTreeChanges } from "../../contracts/changes"
 import { serverContract } from "../../contracts/server"
@@ -43,7 +43,7 @@ export function useSieve({
   layout: Layout
   unstagedShare: number
   changes: WorkingTreeChanges | null
-  placeholder: string
+  placeholder: ReactNode
   opener: FileOpener
   onCopy(paths: readonly string[]): void
 }) {
