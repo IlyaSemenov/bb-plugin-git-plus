@@ -15,9 +15,9 @@ interface ViewState {
 /** Each thread and environment keeps its view while bb shows another tab. */
 const viewStore = createKeyedStore<ViewState>(() => ({ view: "changes", logCursor: null }))
 
-/** Selects a view and clears the history position on leaving Log. */
+/** Selects a view, keeping the history position for a return to Log. */
 export function showView(reviewKey: string, view: View) {
-  viewStore.update(reviewKey, current => (current.view === view ? {} : { view, logCursor: null }))
+  viewStore.update(reviewKey, () => ({ view }))
 }
 
 /** Returns the view and history position retained for this review. */

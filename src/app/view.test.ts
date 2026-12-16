@@ -14,10 +14,10 @@ test("restores Log and its page when returning to the same review", () => {
   expect(resolveLogCursor(logCursor, "new-tip")).toEqual({ skip: 0, index: 0 })
 })
 
-test("starts at the tip after explicitly leaving and reopening Log", () => {
+test("keeps the Log position after leaving and reopening Log", () => {
   showView("reopen", "log")
-  selectLogCommit("reopen", "tip", { skip: 0, index: 3 })
+  selectLogCommit("reopen", "tip", { skip: 100, index: 3 })
   showView("reopen", "changes")
   showView("reopen", "log")
-  expect(getViewState("reopen").logCursor).toBeNull()
+  expect(getViewState("reopen").logCursor).toEqual({ tip: "tip", skip: 100, index: 3 })
 })
