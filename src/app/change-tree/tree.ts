@@ -350,8 +350,8 @@ export function toSelectedPath(node: TreeNode) {
   return node.kind === "directory" ? `${node.path}/` : node.change.path
 }
 
-/** The paths that a request names to select the selected rows, in their order: the {@link toSelectedPath} of each, except a row in a selected directory, whose path covers it. */
-export function toSelectedPaths(rows: readonly TreeRow[], state: TreeState) {
+/** The indexes of the selected rows, in their order, except a row in a selected directory, which that directory covers. */
+function findTopSelectedIndexes(rows: readonly TreeRow[], state: TreeState) {
   const indexes = findSelectedIndexes(rows, state)
   const selected = new Set(indexes)
   const isCovered = (index: number) => {
@@ -360,5 +360,34 @@ export function toSelectedPaths(rows: readonly TreeRow[], state: TreeState) {
     }
     return false
   }
-  return indexes.filter(index => !isCovered(index)).map(index => toSelectedPath(rows[index]!.node))
+  return indexes.filter(index => !isCovered(index))
+}
+
+/** The paths that a request names to select the selected rows, in their order: the {@link toSelectedPath} of each, except a row in a selected directory, whose path covers it. */
+export function toSelectedPaths(rows: readonly TreeRow[], state: TreeState) {
+  return findTopSelectedIndexes(rows, state).map(index => toSelectedPath(rows[index]!.node))
+}
+
+/** The paths of the changed files that `node` is or holds, in tree order. */
+function toFilePaths(node: TreeNode): string[] {
+  return node.kind === "file" ? [node.change.path] : node.children.flatMap(toFilePaths)
+}
+
+/**
+ * The paths that ⌘C copies from the selection, in tree order.
+ *
+ * When a picked row is a file, they are every file in the selection, including those in collapsed directories.
+ * Otherwise they are the picked directories, without a trailing slash and without those inside another picked one.
+ */
+export function toCopiedPaths(rows: readonly TreeRow[], state: TreeState) {
+  const indexes = findSelectedIndexes(rows, state)
+  // Picked rows, since the files that a selected directory brings along depend on whether it is expanded.
+  const picked = indexes.filter(index => state.selected?.has(rows[index]!.node.key))
+  const hasFile = (picked.length > 0 ? picked : indexes).some(
+    index => rows[index]!.node.kind === "file",
+  )
+  const nodes = findTopSelectedIndexes(rows, state).map(index => rows[index]!.node)
+  return hasFile
+    ? nodes.flatMap(toFilePaths)
+    : nodes.flatMap(node => (node.kind === "directory" ? [node.path] : []))
 }

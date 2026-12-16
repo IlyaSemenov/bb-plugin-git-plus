@@ -24,6 +24,7 @@ import {
   moveInTree,
   selectAllRows,
   selectRow,
+  toCopiedPaths,
   toggleDirectory,
   toggleRow,
   toSelectedPath,
@@ -68,7 +69,7 @@ interface ChangeListProps {
   onMoveAll(): void
   /** Called on O with the selected row, while it alone is selected, to open its file. */
   onOpen(row: TreeRow): void
-  /** Called on ⌘C or Ctrl+C with the paths of the selected files, to copy them. */
+  /** Called on ⌘C or Ctrl+C with the {@link toCopiedPaths} of the selection, to copy them. */
   onCopy(paths: readonly string[]): void
   /** The focusable tree element, which the app focuses. */
   listRef: RefObject<HTMLDivElement | null>
@@ -146,10 +147,7 @@ export function ChangeList({
     }
     if (isCommandKeyPress(event, "c", isApple)) {
       event.preventDefault()
-      const paths = selectedIndexes.flatMap(index => {
-        const { node } = rows[index]!
-        return node.kind === "file" ? [node.change.path] : []
-      })
+      const paths = toCopiedPaths(rows, state)
       if (paths.length > 0) onCopy(paths)
       return
     }

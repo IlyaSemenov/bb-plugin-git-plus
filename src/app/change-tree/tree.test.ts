@@ -11,6 +11,7 @@ import {
   moveInTree,
   pinSelection,
   selectAllRows,
+  toCopiedPaths,
   toggleRow,
   toSelectedPath,
   toSelectedPaths,
@@ -391,6 +392,51 @@ describe("toSelectedPaths", () => {
 
   test("names nothing in an empty list", () => {
     expect(toSelectedPaths([], initialTreeState)).toEqual([])
+  })
+})
+
+describe("toCopiedPaths", () => {
+  const tree = buildChangeTree(["dir/sub/a", "dir/sub/b", "dir/c", "other/d", "e"].map(modified))
+
+  test("names the cursor's directory without selected rows", () => {
+    const rows = toVisibleRows(tree, new Set())
+    expect(toCopiedPaths(rows, { ...initialTreeState, cursor: "d:dir" })).toEqual(["dir"])
+  })
+
+  test("names selected directories alone without a trailing slash, though they show their files", () => {
+    const rows = toVisibleRows(tree, new Set())
+    const selected = new Set(["d:dir/sub", "d:other"])
+    expect(toCopiedPaths(rows, { ...initialTreeState, cursor: "d:other", selected })).toEqual([
+      "dir/sub",
+      "other",
+    ])
+  })
+
+  test("leaves out the directories that a selected directory covers", () => {
+    const rows = toVisibleRows(tree, new Set(["d:dir/sub"]))
+    const selected = new Set(["d:dir", "d:dir/sub"])
+    expect(toCopiedPaths(rows, { ...initialTreeState, cursor: "d:dir", selected })).toEqual(["dir"])
+  })
+
+  test("names only files when a file is selected, including those in a selected directory", () => {
+    const rows = toVisibleRows(tree, new Set(["d:dir/sub"]))
+    const selected = new Set(["d:dir/sub", "f:e"])
+    expect(toCopiedPaths(rows, { ...initialTreeState, cursor: "f:e", selected })).toEqual([
+      "dir/sub/a",
+      "dir/sub/b",
+      "e",
+    ])
+  })
+
+  test("names every changed file when every row is selected, collapsed or not", () => {
+    const rows = toVisibleRows(tree, new Set(["d:other"]))
+    expect(toCopiedPaths(rows, selectAllRows(rows, initialTreeState))).toEqual([
+      "dir/sub/a",
+      "dir/sub/b",
+      "dir/c",
+      "other/d",
+      "e",
+    ])
   })
 })
 

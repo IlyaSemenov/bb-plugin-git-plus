@@ -59,7 +59,7 @@ In Unstaged or Staged:
   Unstaging a deleted file that a directory replaced also unstages that directory's staged files.
 - <kbd>Shift+Enter</kbd> does the same for all changes on its side, including any that appeared after the list last updated.
 - With one file alone selected, <kbd>O</kbd> opens it in a tab as it is in the working tree, not as staged.
-- <kbd>⌘C</kbd> (<kbd>Ctrl+C</kbd> on Windows and Linux) copies the paths of the highlighted files.
+- <kbd>⌘C</kbd> (<kbd>Ctrl+C</kbd> on Windows and Linux) copies the paths of the selected files, or of the directories when only directories are selected.
 - <kbd>Esc</kbd> moves the focus to the thread's message box.
 
 These keys also work in [Log](#log) and after a click in the diff:
