@@ -9,26 +9,37 @@ import { WithTooltip } from "../with-tooltip"
 import { isPlainClick } from "./keys"
 import type { TreeRow } from "./tree"
 
-/** A right arrow for the badge of a renamed file, as heavy as the letters of the other badges, which the thin strokes of bb's arrow icons are not at this size. */
-const renamedGlyph = (
-  <svg
-    viewBox="0 0 10 10"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth={1.5}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    className="size-2.5"
-    aria-hidden
-  >
-    <path d="M1.5 5h7M5.5 2l3 3-3 3" />
-  </svg>
-)
+/** A badge symbol drawn to match the weight of the letters at this size. */
+function createBadgeGlyph(path: string) {
+  return (
+    <svg
+      viewBox="0 0 10 10"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="size-2.5"
+      aria-hidden
+    >
+      <path d={path} />
+    </svg>
+  )
+}
+
+const plusGlyph = createBadgeGlyph("M1.75 5h6.5M5 1.75v6.5")
+// The minus looks wider at equal lengths, so give it 7 px to the plus's 8 px including round caps.
+const minusGlyph = createBadgeGlyph("M2.25 5h5.5")
+const renamedGlyph = createBadgeGlyph("M1.5 5h7M5.5 2l3 3-3 3")
 
 /** The glyph, colors, and description of a file row's status badge. */
 const kindBadges: Record<ChangeKind, { glyph: ReactNode; className: string; label: string }> = {
-  added: { glyph: "+", className: "bg-diff-added text-primary-foreground", label: "Added" },
-  untracked: { glyph: "+", className: "bg-diff-added text-primary-foreground", label: "Untracked" },
+  added: { glyph: plusGlyph, className: "bg-diff-added text-primary-foreground", label: "Added" },
+  untracked: {
+    glyph: plusGlyph,
+    className: "bg-diff-added text-primary-foreground",
+    label: "Untracked",
+  },
   copied: { glyph: "C", className: "bg-diff-added text-primary-foreground", label: "Copied" },
   // `--warning-text` rather than `--warning`, which is too light for a white glyph in the light theme.
   modified: { glyph: "M", className: "bg-warning-text text-primary-foreground", label: "Modified" },
@@ -43,7 +54,11 @@ const kindBadges: Record<ChangeKind, { glyph: ReactNode; className: string; labe
     className: "bg-pr-merged text-primary-foreground",
     label: "Renamed",
   },
-  deleted: { glyph: "−", className: "bg-diff-removed text-primary-foreground", label: "Deleted" },
+  deleted: {
+    glyph: minusGlyph,
+    className: "bg-diff-removed text-primary-foreground",
+    label: "Deleted",
+  },
   conflicted: {
     glyph: "!",
     className: "bg-destructive text-destructive-foreground",
