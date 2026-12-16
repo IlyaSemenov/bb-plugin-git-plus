@@ -56,7 +56,10 @@
     "branding": {
       "icon": "./icons/git-plus.svg",
       "experimental_icons": {
-        "git-plus": "./icons/git-plus.svg"
+        "git-plus": "./icons/git-plus.svg",
+        "changes": "./icons/changes.svg",
+        "commit": "./icons/commit.svg",
+        "log": "./icons/log.svg"
       }
     },
     "server": "./src/server/entry.ts",

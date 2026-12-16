@@ -1,10 +1,13 @@
+import { experimental_Icon as Icon } from "@get-bb/plugin-sdk/app"
+
 import { logKey } from "../keys"
 import { commitKey, toShortcutTitle } from "../shortcuts"
 import type { View } from "../view"
 import { WithTooltip } from "../with-tooltip"
 
+// Styled as the diff view's toggles: only the selected view has a background.
 const segmentClass =
-  "cursor-pointer rounded px-2 py-0.5 text-xs text-muted-foreground enabled:not-aria-pressed:hover:bg-state-hover aria-pressed:bg-state-active aria-pressed:text-foreground disabled:cursor-default disabled:not-aria-pressed:opacity-50"
+  "flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-xs text-muted-foreground enabled:hover:bg-state-hover aria-pressed:bg-state-hover aria-pressed:text-foreground disabled:cursor-default disabled:not-aria-pressed:opacity-50"
 
 /** Selects a view or returns focus to the current view. */
 export function ViewSwitch({
@@ -26,7 +29,7 @@ export function ViewSwitch({
       role="group"
       aria-label="View"
       // Keep the segments together when the sync counts leave too little room on the first line.
-      className="ml-auto flex shrink-0 rounded-md border border-border bg-background p-px select-none"
+      className="ml-auto flex shrink-0 gap-1 select-none"
       onMouseDown={event => event.preventDefault()}
     >
       <WithTooltip text={changesKey ? toShortcutTitle("Show changes", changesKey) : "Show changes"}>
@@ -41,6 +44,7 @@ export function ViewSwitch({
           onClick={() => onSelect("changes")}
           className={segmentClass}
         >
+          <Icon name="git-plus/changes" className="size-3.5" aria-hidden />
           Changes
         </button>
       </WithTooltip>
@@ -60,6 +64,7 @@ export function ViewSwitch({
           onClick={() => onSelect("commit")}
           className={segmentClass}
         >
+          <Icon name="git-plus/commit" className="size-3.5" aria-hidden />
           Commit
         </button>
       </WithTooltip>
@@ -79,6 +84,7 @@ export function ViewSwitch({
           onClick={() => onSelect("log")}
           className={segmentClass}
         >
+          <Icon name="git-plus/log" className="size-3.5" aria-hidden />
           Log
         </button>
       </WithTooltip>
