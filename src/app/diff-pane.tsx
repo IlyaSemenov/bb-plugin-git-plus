@@ -254,7 +254,7 @@ function FileDiffView({
         )}
       </div>
       {file.outcome === "patch" ? (
-        <div {...expansion.handlers}>
+        <div {...expansion.containerProps}>
           <Diff
             patch={file.patch}
             path={file.path}
@@ -264,16 +264,25 @@ function FileDiffView({
             experimental_fullFileContents={expansion.texts}
             className={view.diffFontSize === defaultDiffFontSize ? undefined : zoomedDiffClass}
           />
-          {/* bb can show the trailing separator itself only after it has both texts. */}
+          {/* Match bb's separator outside its shadow root until bb has both texts and can render it itself. */}
           {possibleTailAfter !== undefined && expansion.texts === undefined && (
-            <button
-              type="button"
-              tabIndex={-1}
-              className="block w-full cursor-pointer bg-surface-raised px-3 py-1 text-left font-mono text-xs text-muted-foreground hover:underline"
-              onClick={event => expansion.onTailClick(event, possibleTailAfter)}
-            >
-              Show remaining lines
-            </button>
+            <div className="bg-background px-2 pb-2">
+              <button
+                type="button"
+                tabIndex={-1}
+                className="block h-8 w-full cursor-pointer truncate rounded-[6px] px-[1ch] text-left hover:underline"
+                style={{
+                  fontFamily: "system-ui, sans-serif",
+                  fontSize: view.diffFontSize,
+                  backgroundColor:
+                    "light-dark(color-mix(in lab, var(--background) 96%, black), color-mix(in lab, var(--background) 85%, white))",
+                  color: "color-mix(in lab, var(--foreground) 65%, var(--background))",
+                }}
+                onClick={() => expansion.onTailClick(possibleTailAfter)}
+              >
+                Show remaining lines
+              </button>
+            </div>
           )}
         </div>
       ) : file.outcome === "omitted" ? (

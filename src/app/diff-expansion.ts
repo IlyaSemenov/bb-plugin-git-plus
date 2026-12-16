@@ -65,7 +65,7 @@ function expandSeparator(place: SeparatorPlace) {
  * Lets the diff of the file at `path`, which shows `patch`, expand its unmodified lines.
  *
  * The first click on a separator loads the texts of the file and expands its lines.
- * Pass the returned `texts` to bb's diff as `experimental_fullFileContents`, and the `handlers` to an element around it.
+ * Pass the returned `texts` to bb's diff as `experimental_fullFileContents`, and the `containerProps` to an element around it and the button of `onTailClick`.
  */
 export function useDiffExpansion({
   environmentId,
@@ -85,6 +85,7 @@ export function useDiffExpansion({
   const [isRequested, setIsRequested] = useState(false)
   // The clicked separator that waits for the texts.
   const clicked = useRef<SeparatorPlace | null>(null)
+  const container = useRef<HTMLDivElement>(null)
   const { data, error, isFetching, refetch } = experimental_useRpcQuery({
     contract: serverContract,
     method: "fileTexts",
@@ -144,11 +145,12 @@ export function useDiffExpansion({
 
   return {
     texts,
-    onTailClick: (event: MouseEvent<HTMLButtonElement>, after: number) => {
-      const root = event.currentTarget.parentElement?.querySelector("diffs-container")?.shadowRoot
+    onTailClick: (after: number) => {
+      const root = container.current?.querySelector("diffs-container")?.shadowRoot
       if (root) requestExpansion({ root, after })
     },
-    handlers: {
+    containerProps: {
+      ref: container,
       onClick: (event: MouseEvent) => {
         const path = event.nativeEvent.composedPath()
         const label = path.find(
