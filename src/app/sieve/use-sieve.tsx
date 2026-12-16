@@ -37,7 +37,6 @@ export function useSieve({
   placeholder,
   opener,
   onCopy,
-  onEscape,
 }: {
   reviewKey: string
   environmentId: string
@@ -47,7 +46,6 @@ export function useSieve({
   placeholder: string
   opener: FileOpener
   onCopy(paths: readonly string[]): void
-  onEscape(): void
 }) {
   const move = experimental_useRpcMutation({ contract: serverContract, method: "move" })
   // The first opening selects the first unstaged file, which the pinning below pins.
@@ -112,7 +110,6 @@ export function useSieve({
       isActive={activeSide === side}
       onFocus={() => setActiveSide(side)}
       onSwitch={() => listRefs[side === "unstaged" ? "staged" : "unstaged"].current?.focus()}
-      onEscape={onEscape}
       onOpen={({ node }) => {
         if (node.kind === "file" && opener.canOpen(node.change)) {
           opener.open(node.change.path)

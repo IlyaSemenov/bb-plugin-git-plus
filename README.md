@@ -75,7 +75,7 @@ These keys also work in [Log](#log) and after a click in the diff:
 
 Press <kbd>⌘Enter</kbd> or choose Commit on the top bar to open the commit panel in place of the diff.
 Write the subject and press <kbd>Enter</kbd> to commit, or press <kbd>Tab</kbd> to write a description too and commit with <kbd>⌘Enter</kbd> (<kbd>Ctrl+Enter</kbd> on Windows and Linux).
-To return to the diff, choose Changes or press <kbd>Esc</kbd> in the commit panel.
+To return to the diff, choose Changes or press <kbd>Esc</kbd>.
 Each thread keeps its draft when you switch views or reload bb.
 
 Turn on **Amend last commit** to replace the last commit with the staged changes and the message; with an empty message, it fills in the last commit's message, so you can amend the message alone with nothing staged.

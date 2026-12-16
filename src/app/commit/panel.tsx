@@ -69,7 +69,7 @@ export function CommitPanel({
     }
     if (event.key === "Escape") {
       event.preventDefault()
-      // Keeps the lists' Esc, which leaves for the composer, from firing too.
+      // Keeps the app's Esc, which also returns to Changes, from firing too.
       event.stopPropagation()
       if (!isCommitting) onClose()
     }

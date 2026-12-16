@@ -35,6 +35,7 @@ export type AppKeyAction =
   | { kind: "toggleDiffOption"; option: DiffViewOption }
   | { kind: "zoom"; zoom: DiffZoom }
   | { kind: "layout" }
+  | { kind: "leave" }
   | { kind: "scroll"; direction: 1 | -1 }
   | { kind: "selectView"; view: View }
   | { kind: "copySha" }
@@ -54,7 +55,8 @@ const zoomsByKey: Readonly<Record<string, DiffZoom>> = Object.fromEntries(
  * Returns what `press` does in the app, or null for a press that the app leaves alone, such as a key of the lists or a held toggle.
  *
  * ⌘Enter or Ctrl+Enter opens the commit panel, L toggles history, W, U, and N toggle the diff view, F switches the layout, -, = or +, and 0 zoom the diff, and Space, Shift+Space, Page Down, and Page Up scroll it.
- * In Log, Esc returns to Changes and ⌘C or Ctrl+C copies the selected commit hash.
+ * Esc leaves Changes for the thread's composer, and returns to Changes from Log and Commit.
+ * In Log, ⌘C or Ctrl+C copies the selected commit hash.
  * A held toggle acts once, while a held zoom or scroll repeats, as in editors.
  */
 export function toAppKeyAction(
@@ -69,8 +71,9 @@ export function toAppKeyAction(
     return press.repeat ? null : { kind: "selectView", view: "commit" }
   }
   if (press.metaKey || press.ctrlKey || press.altKey) return null
-  if (view === "log" && press.key === "Escape" && !press.shiftKey) {
-    return press.repeat ? null : { kind: "selectView", view: "changes" }
+  if (press.key === "Escape" && !press.shiftKey) {
+    if (press.repeat) return null
+    return view === "changes" ? { kind: "leave" } : { kind: "selectView", view: "changes" }
   }
   // Letter keys match by their position on a non-Latin layout, such as Russian, as bb's own shortcuts do.
   const option = viewOptions.find(option =>

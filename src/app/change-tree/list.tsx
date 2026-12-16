@@ -61,8 +61,6 @@ interface ChangeListProps {
   onFocus(): void
   /** Called on Tab and Shift+Tab, which move focus to the other list. */
   onSwitch(): void
-  /** Called on Esc, which leaves the lists for the thread's composer. */
-  onEscape(): void
   /** Called on Enter with the paths of the selected entries, and on a double click of a file with its path, to move them to the other list. */
   onMove(paths: readonly string[]): void
   /** Called on Shift+Enter, which moves every entry of the list to the other list. */
@@ -86,7 +84,6 @@ export function ChangeList({
   isActive,
   onFocus,
   onSwitch,
-  onEscape,
   onMove,
   onMoveAll,
   onOpen,
@@ -161,11 +158,6 @@ export function ChangeList({
       event.preventDefault()
       // Among several selected rows, no one row is the one to open.
       if (selectedIndexes.length === 1) onOpen(rows[selectedIndexes[0]!]!)
-      return
-    }
-    if (event.key === "Escape") {
-      event.preventDefault()
-      onEscape()
       return
     }
     if (event.key === "Tab") {

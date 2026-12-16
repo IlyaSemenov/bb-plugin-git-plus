@@ -53,7 +53,7 @@ export function App({
   fittingLayout: Layout | null
   /** Set to a function that focuses the active list, or the commit panel while it is open, and returns whether it took the focus. */
   focusAppRef: RefObject<(() => boolean) | null>
-  /** Called on Esc in Unstaged or Staged. */
+  /** Called on Esc anywhere in Changes. */
   onEscape(): void
 }) {
   const status = experimental_useRpcQuery({
@@ -102,7 +102,6 @@ export function App({
       changes !== null ? "No changes" : status.error === null ? "Loading…" : "Not available",
     opener,
     onCopy: copyPath.copy,
-    onEscape,
   })
   const log = useLog({
     environmentId,
@@ -168,23 +167,36 @@ export function App({
     if (event.target instanceof Element && isKeyOfTarget(event.target, event.key)) return
     const action = toAppKeyAction(event, view, isApple)
     if (action === null) return
-    if (action.kind === "copySha") {
-      if (log.sha === null || hasDiffSelection(diffRef.current)) return
-      event.preventDefault()
-      void copyText(log.sha, "Could not copy the commit SHA")
-      return
+    switch (action.kind) {
+      case "copySha":
+        if (log.sha === null || hasDiffSelection(diffRef.current)) return
+        void copyText(log.sha, "Could not copy the commit SHA")
+        break
+      case "toggleDiffOption":
+        toggleDiffView(action.option)
+        break
+      case "zoom":
+        zoomDiff(action.zoom)
+        break
+      case "layout":
+        toggleLayout()
+        break
+      case "leave":
+        onEscape()
+        break
+      case "selectView":
+        if (event.key === "Escape") event.stopPropagation()
+        selectView(action.view)
+        break
+      case "scroll": {
+        const pane = diffRef.current
+        pane?.scrollBy({ top: action.direction * pane.clientHeight * diffPageFraction })
+        break
+      }
+      default:
+        return action satisfies never
     }
     event.preventDefault()
-    if (action.kind === "toggleDiffOption") toggleDiffView(action.option)
-    else if (action.kind === "zoom") zoomDiff(action.zoom)
-    else if (action.kind === "layout") toggleLayout()
-    else if (action.kind === "selectView") {
-      if (event.key === "Escape") event.stopPropagation()
-      selectView(action.view)
-    } else {
-      const pane = diffRef.current
-      pane?.scrollBy({ top: action.direction * pane.clientHeight * diffPageFraction })
-    }
   }
 
   return (

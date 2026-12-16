@@ -56,6 +56,7 @@ describe("toAppKeyAction", () => {
       { kind: "selectView", view: "commit" },
     ],
     ["L", press({ key: "l", code: "KeyL" }), { kind: "selectView", view: "log" }],
+    ["Escape", press({ key: "Escape", code: "Escape" }), { kind: "leave" }],
     ["W", press({ key: "w", code: "KeyW" }), { kind: "toggleDiffOption", option: "wrap" }],
     ["U", press({ key: "u", code: "KeyU" }), { kind: "toggleDiffOption", option: "split" }],
     ["N", press({ key: "n", code: "KeyN" }), { kind: "toggleDiffOption", option: "lineNumbers" }],
@@ -86,6 +87,13 @@ describe("toAppKeyAction", () => {
     ["L", press({ key: "l", code: "KeyL" })],
   ])("returns from Log to Changes with %s", (_, keyPress) => {
     expect(toAppKeyAction(keyPress, "log", true)).toEqual({ kind: "selectView", view: "changes" })
+  })
+
+  test("returns from Commit to Changes with Escape", () => {
+    expect(toAppKeyAction(press({ key: "Escape", code: "Escape" }), "commit", true)).toEqual({
+      kind: "selectView",
+      view: "changes",
+    })
   })
 
   test.each([
