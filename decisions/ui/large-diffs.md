@@ -17,6 +17,8 @@ Even within those limits, a directory or a commit can contain tens of thousands 
 - Show larger patches as unified text in blocks near the viewport.
   A line too long for a block gets a block of its own to keep the patch intact.
   This gives up highlighting, split view, line numbers, context expansion and bb's Add to chat action for those patches.
+- Offer Render anyway in a bar above the plain text, styled like bb's separator of unmodified lines, which shows that patch in bb's viewer.
+  The choice lasts while the file stays in the diff, across refreshes of its patch.
 
 ## Alternatives
 

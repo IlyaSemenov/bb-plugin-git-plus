@@ -72,7 +72,7 @@ These keys also work in [Log](#log) and after a click in the diff:
 - <kbd>Space</kbd> and <kbd>Page Down</kbd> scroll the diff down by a page, <kbd>Shift+Space</kbd> and <kbd>Page Up</kbd> up.
 
 If a file's diff is large or contains very long lines, it appears as plain text.
-You can't view it side by side, show line numbers or expand unmodified lines.
+You can't view it side by side, show line numbers or expand unmodified lines unless you choose Render anyway, which can make the panel slow to respond.
 
 ## Commit
 

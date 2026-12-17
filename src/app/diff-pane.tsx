@@ -5,7 +5,14 @@ import {
   experimental_Icon as Icon,
   experimental_useRpcQuery,
 } from "@get-bb/plugin-sdk/app"
-import { type CSSProperties, type ReactNode, type RefObject, useMemo, useRef } from "react"
+import {
+  type CSSProperties,
+  type ReactNode,
+  type RefObject,
+  useMemo,
+  useRef,
+  useState,
+} from "react"
 
 import {
   type ChangeKind,
@@ -19,6 +26,7 @@ import { serverContract } from "../contracts/server"
 
 import type { FileOpener } from "./bb/open-file"
 import { useDiffExpansion } from "./diff-expansion"
+import { DiffSeparator } from "./diff-separator"
 import { DiffWindow } from "./diff-window"
 import { NoChanges } from "./no-changes"
 import { toPatchRendering } from "./patch-rendering"
@@ -277,28 +285,42 @@ interface PatchProps {
   view: DiffView
 }
 
-/** Shows a patch in bb's viewer or, for a large patch, in blocks of unified plain text. */
+/** Shows a patch in bb's viewer or, for a large patch, in blocks of unified plain text until the user asks for bb's viewer. */
 function PatchView({ source, file, view }: PatchProps) {
   const rendering = useMemo(() => toPatchRendering(file.patch), [file.patch])
+  // Kept across refreshes of the patch, so that a file the user asked to see in bb's viewer stays in it.
+  const [isForced, setIsForced] = useState(false)
   const lineHeight = toLineHeight(view.diffFontSize)
-  if (rendering.kind === "highlighted") {
+  if (rendering.kind === "highlighted" || isForced) {
+    const lines =
+      rendering.kind === "highlighted"
+        ? rendering.lines
+        : rendering.blocks.reduce((sum, block) => sum + block.lines, 0)
     return (
       <DiffWindow
         enabled={source.enabled}
         scrollRef={source.scrollRef}
-        estimatedHeight={rendering.lines * lineHeight}
+        estimatedHeight={lines * lineHeight}
       >
         <HighlightedPatch source={source} file={file} view={view} />
       </DiffWindow>
     )
   }
   return (
-    <div className="bg-background px-3 py-2">
-      <p className="mb-2 text-xs text-muted-foreground">
-        This diff is large or has very long lines, so it appears as plain text.
-      </p>
+    <div className="bg-background">
+      <DiffSeparator edge="top" fontSize={view.diffFontSize}>
+        <span>This diff is large or has very long lines, so it appears as plain text.</span>
+        <button
+          type="button"
+          tabIndex={-1}
+          className="cursor-pointer text-foreground hover:underline"
+          onClick={() => setIsForced(true)}
+        >
+          Render anyway
+        </button>
+      </DiffSeparator>
       <div
-        className={`overflow-x-auto font-mono ${view.wrap ? "whitespace-pre-wrap wrap-anywhere" : "whitespace-pre"}`}
+        className={`overflow-x-auto px-3 py-2 font-mono ${view.wrap ? "whitespace-pre-wrap wrap-anywhere" : "whitespace-pre"}`}
         style={{ fontSize: view.diffFontSize, lineHeight: `${lineHeight}px` }}
       >
         {rendering.blocks.map(({ text, lines }, index) => (
@@ -339,23 +361,13 @@ function HighlightedPatch({ source, file, view }: PatchProps) {
       />
       {/* Match bb's separator outside its shadow root until bb has both texts and can render it itself. */}
       {possibleTailAfter !== undefined && expansion.texts === undefined && (
-        <div className="bg-background px-2 pb-2">
-          <button
-            type="button"
-            tabIndex={-1}
-            className="block h-8 w-full cursor-pointer truncate rounded-[6px] px-[1ch] text-left hover:underline"
-            style={{
-              fontFamily: "system-ui, sans-serif",
-              fontSize: view.diffFontSize,
-              backgroundColor:
-                "light-dark(color-mix(in lab, var(--background) 96%, black), color-mix(in lab, var(--background) 85%, white))",
-              color: "color-mix(in lab, var(--foreground) 65%, var(--background))",
-            }}
-            onClick={() => expansion.onTailClick(possibleTailAfter)}
-          >
-            Show remaining lines
-          </button>
-        </div>
+        <DiffSeparator
+          edge="bottom"
+          fontSize={view.diffFontSize}
+          onClick={() => expansion.onTailClick(possibleTailAfter)}
+        >
+          Show remaining lines
+        </DiffSeparator>
       )}
     </div>
   )
