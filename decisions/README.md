@@ -32,6 +32,7 @@
 ## UI
 
 - [Ordering the changes](ui/change-order.md): the lists' tree order, directories first, for the diffs too, rather than the order of `git status`.
+- [Rendering large diffs](ui/large-diffs.md) keeps viewers near the visible part of the pane and shows large individual patches as plain text.
 - [Showing the original path of a renamed or copied file](ui/original-path.md): a line of its own under the path in the header of the file's diff, rather than after the file's name in the list, or above or beside the path in the header.
 - [Expanding the unmodified lines of a diff](ui/diff-expansion.md): loading the whole file on a click on a separator or on "Show remaining lines", rather than with every diff or through a button in the header.
 - [Sizing the diff's text](ui/diff-font-size.md): bb's diff renderer's own CSS custom properties, which the SDK does not offer, rather than no zoom or a zoom of the whole pane.

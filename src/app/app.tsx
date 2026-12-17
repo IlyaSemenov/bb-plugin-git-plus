@@ -261,6 +261,7 @@ export function App({
               environmentId={environmentId}
               selection={{ sha: log.sha }}
               enabled={isVisible}
+              scrollRef={diffRef}
               view={preferences}
               headers={headers}
             />
@@ -287,6 +288,7 @@ export function App({
               environmentId={environmentId}
               selection={{ side: sieve.activeSide, paths: sieve.getSelectedPaths() }}
               enabled={isVisible}
+              scrollRef={diffRef}
               view={preferences}
               headers={headers}
             />

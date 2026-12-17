@@ -5,7 +5,7 @@ import {
   experimental_Icon as Icon,
   experimental_useRpcQuery,
 } from "@get-bb/plugin-sdk/app"
-import { type CSSProperties, type ReactNode, useRef } from "react"
+import { type CSSProperties, type ReactNode, type RefObject, useMemo, useRef } from "react"
 
 import {
   type ChangeKind,
@@ -19,15 +19,19 @@ import { serverContract } from "../contracts/server"
 
 import type { FileOpener } from "./bb/open-file"
 import { useDiffExpansion } from "./diff-expansion"
+import { DiffWindow } from "./diff-window"
 import { NoChanges } from "./no-changes"
+import { toPatchRendering } from "./patch-rendering"
 import { defaultDiffFontSize, type Preferences } from "./preferences"
 import { WithTooltip } from "./with-tooltip"
 
 interface DiffPaneProps {
   environmentId: string
   selection: DiffSelection
-  /** Whether to read the diff: false while the tab is hidden. */
+  /** Whether the tab is visible and should load patches and track scrolling. */
   enabled: boolean
+  /** The scroll pane that determines which parts of the diff to mount. */
+  scrollRef: RefObject<HTMLDivElement | null>
   /** How the diffs show. */
   view: DiffView
   /** What the header of each file offers: copying its path, and opening its working copy in Changes. */
@@ -37,6 +41,11 @@ interface DiffPaneProps {
 /** The preferences of how the diffs show. */
 type DiffView = Pick<Preferences, "wrap" | "split" | "lineNumbers" | "diffFontSize">
 
+/** bb's line height in pixels for a given font size. */
+function toLineHeight(size: number) {
+  return Math.round(size * 1.5)
+}
+
 /**
  * The style that sets the font size of the diffs within an element to `size` pixels, which {@link zoomedDiffClass} passes to bb's diffs, or none at the default size, which leaves bb's own.
  *
@@ -44,10 +53,9 @@ type DiffView = Pick<Preferences, "wrap" | "split" | "lineNumbers" | "diffFontSi
  */
 function toDiffFontStyle(size: number) {
   if (size === defaultDiffFontSize) return undefined
-  // bb's diffs have a line height of 1.5 times their font size.
   return {
     "--git-plus-diff-font-size": `${size}px`,
-    "--git-plus-diff-line-height": `${Math.round(size * 1.5)}px`,
+    "--git-plus-diff-line-height": `${toLineHeight(size)}px`,
   } as CSSProperties
 }
 
@@ -55,8 +63,8 @@ function toDiffFontStyle(size: number) {
 const zoomedDiffClass =
   "**:[--diffs-font-size:var(--git-plus-diff-font-size)]! **:[--diffs-line-height:var(--git-plus-diff-line-height)]!"
 
-/** The source of full file texts for expanding the current comparison. */
-type ExpansionSource = Pick<DiffPaneProps, "environmentId" | "enabled"> & {
+/** The environment, comparison, visibility and scroll pane shared by all files in the diff. */
+type DiffSource = Pick<DiffPaneProps, "environmentId" | "scrollRef" | "enabled"> & {
   comparison: DiffComparison
 }
 
@@ -73,7 +81,14 @@ interface FileHeaderActions {
  * While another selection in the same change list loads, it keeps the previous diffs dimmed to avoid a flash on every move.
  * Switching lists or commits hides the previous diffs because they could show the same files at a different revision.
  */
-export function DiffPane({ environmentId, selection, enabled, view, headers }: DiffPaneProps) {
+export function DiffPane({
+  environmentId,
+  selection,
+  enabled,
+  scrollRef,
+  view,
+  headers,
+}: DiffPaneProps) {
   const comparison = "sha" in selection ? selection : { side: selection.side }
   const paths = "paths" in selection ? selection.paths : null
   const isSendable = paths === null || (paths.length > 0 && paths.length <= maxSelectedPaths)
@@ -86,7 +101,7 @@ export function DiffPane({ environmentId, selection, enabled, view, headers }: D
   })
   // Also the key of the shown files, so that a file expanded in one list starts collapsed in the other.
   const listKey = `${environmentId}\0${"sha" in selection ? selection.sha : selection.side}`
-  const source = { environmentId, comparison, enabled }
+  const source = { environmentId, comparison, scrollRef, enabled }
   const last = useRef<{ listKey: string; data: NonNullable<typeof query.data> } | null>(null)
   if (query.data !== undefined) last.current = { listKey, data: query.data }
 
@@ -142,7 +157,7 @@ function Files({
   view,
   headers,
 }: {
-  source: ExpansionSource
+  source: DiffSource
   diffs: Diffs
   isStale: boolean
   refreshError: string | null
@@ -198,18 +213,12 @@ function FileDiffView({
   view,
   headers,
 }: {
-  source: ExpansionSource
+  source: DiffSource
   file: FileDiff
   canOpen: boolean
   view: DiffView
   headers: FileHeaderActions
 }) {
-  const expansion = useDiffExpansion({
-    ...source,
-    path: file.path,
-    patch: file.outcome === "patch" ? file.patch : null,
-  })
-  const possibleTailAfter = file.outcome === "patch" ? file.possibleTailAfter : undefined
   const isCopied = headers.copiedPaths.has(file.path)
   // `bdi dir="ltr"` keeps the path left to right inside the right-to-left element of `pathClass`.
   const path = <bdi dir="ltr">{file.path}</bdi>
@@ -254,41 +263,101 @@ function FileDiffView({
         )}
       </div>
       {file.outcome === "patch" ? (
-        <div {...expansion.containerProps}>
-          <Diff
-            patch={file.patch}
-            path={file.path}
-            view={view.split ? "split" : "unified"}
-            overflow={view.wrap ? "wrap" : "scroll"}
-            showLineNumbers={view.lineNumbers}
-            experimental_fullFileContents={expansion.texts}
-            className={view.diffFontSize === defaultDiffFontSize ? undefined : zoomedDiffClass}
-          />
-          {/* Match bb's separator outside its shadow root until bb has both texts and can render it itself. */}
-          {possibleTailAfter !== undefined && expansion.texts === undefined && (
-            <div className="bg-background px-2 pb-2">
-              <button
-                type="button"
-                tabIndex={-1}
-                className="block h-8 w-full cursor-pointer truncate rounded-[6px] px-[1ch] text-left hover:underline"
-                style={{
-                  fontFamily: "system-ui, sans-serif",
-                  fontSize: view.diffFontSize,
-                  backgroundColor:
-                    "light-dark(color-mix(in lab, var(--background) 96%, black), color-mix(in lab, var(--background) 85%, white))",
-                  color: "color-mix(in lab, var(--foreground) 65%, var(--background))",
-                }}
-                onClick={() => expansion.onTailClick(possibleTailAfter)}
-              >
-                Show remaining lines
-              </button>
-            </div>
-          )}
-        </div>
+        <PatchView source={source} file={file} view={view} />
       ) : file.outcome === "omitted" ? (
         <p className="px-3 py-2 text-xs text-muted-foreground">The diff is too large to show.</p>
       ) : (
         <p className="px-3 py-2 text-xs text-destructive">{file.message}</p>
+      )}
+    </div>
+  )
+}
+
+interface PatchProps {
+  source: DiffSource
+  file: Extract<FileDiff, { outcome: "patch" }>
+  view: DiffView
+}
+
+/** Shows a patch in bb's viewer or, for a large patch, in blocks of unified plain text. */
+function PatchView({ source, file, view }: PatchProps) {
+  const rendering = useMemo(() => toPatchRendering(file.patch), [file.patch])
+  const lineHeight = toLineHeight(view.diffFontSize)
+  if (rendering.kind === "highlighted") {
+    return (
+      <DiffWindow
+        enabled={source.enabled}
+        scrollRef={source.scrollRef}
+        estimatedHeight={rendering.lines * lineHeight}
+      >
+        <HighlightedPatch source={source} file={file} view={view} />
+      </DiffWindow>
+    )
+  }
+  return (
+    <div className="bg-background px-3 py-2">
+      <p className="mb-2 text-xs text-muted-foreground">
+        This diff is large or has very long lines, so it appears as plain text.
+      </p>
+      <div
+        className={`overflow-x-auto font-mono ${view.wrap ? "whitespace-pre-wrap wrap-anywhere" : "whitespace-pre"}`}
+        style={{ fontSize: view.diffFontSize, lineHeight: `${lineHeight}px` }}
+      >
+        {rendering.blocks.map(({ text, lines }, index) => (
+          <DiffWindow
+            key={index}
+            enabled={source.enabled}
+            scrollRef={source.scrollRef}
+            estimatedHeight={lines * lineHeight}
+          >
+            {text}
+          </DiffWindow>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/** A mounted bb viewer, with on-demand expansion scoped to its lifetime. */
+function HighlightedPatch({ source, file, view }: PatchProps) {
+  const expansion = useDiffExpansion({
+    enabled: source.enabled,
+    environmentId: source.environmentId,
+    comparison: source.comparison,
+    path: file.path,
+    patch: file.patch,
+  })
+  const { possibleTailAfter } = file
+  return (
+    <div {...expansion.containerProps}>
+      <Diff
+        patch={file.patch}
+        path={file.path}
+        view={view.split ? "split" : "unified"}
+        overflow={view.wrap ? "wrap" : "scroll"}
+        showLineNumbers={view.lineNumbers}
+        experimental_fullFileContents={expansion.texts}
+        className={view.diffFontSize === defaultDiffFontSize ? undefined : zoomedDiffClass}
+      />
+      {/* Match bb's separator outside its shadow root until bb has both texts and can render it itself. */}
+      {possibleTailAfter !== undefined && expansion.texts === undefined && (
+        <div className="bg-background px-2 pb-2">
+          <button
+            type="button"
+            tabIndex={-1}
+            className="block h-8 w-full cursor-pointer truncate rounded-[6px] px-[1ch] text-left hover:underline"
+            style={{
+              fontFamily: "system-ui, sans-serif",
+              fontSize: view.diffFontSize,
+              backgroundColor:
+                "light-dark(color-mix(in lab, var(--background) 96%, black), color-mix(in lab, var(--background) 85%, white))",
+              color: "color-mix(in lab, var(--foreground) 65%, var(--background))",
+            }}
+            onClick={() => expansion.onTailClick(possibleTailAfter)}
+          >
+            Show remaining lines
+          </button>
+        </div>
       )}
     </div>
   )

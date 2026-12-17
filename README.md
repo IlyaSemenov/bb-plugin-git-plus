@@ -71,6 +71,9 @@ These keys also work in [Log](#log) and after a click in the diff:
 - <kbd>F</kbd> switches between the lists above the diff and the lists beside it, until the tab turns from narrow to wide or back, such as when bb's panel enters or leaves full screen.
 - <kbd>Space</kbd> and <kbd>Page Down</kbd> scroll the diff down by a page, <kbd>Shift+Space</kbd> and <kbd>Page Up</kbd> up.
 
+If a file's diff is large or contains very long lines, it appears as plain text.
+You can't view it side by side, show line numbers or expand unmodified lines.
+
 ## Commit
 
 Press <kbd>⌘Enter</kbd> or choose Commit on the top bar to open the commit panel in place of the diff.

@@ -77,8 +77,7 @@ export function useDiffExpansion({
   environmentId: string
   comparison: DiffComparison
   path: string
-  /** The patch that the diff shows, or null when it shows none. */
-  patch: string | null
+  patch: string
   /** Whether to read the texts: false while the tab is hidden. */
   enabled: boolean
 }) {
@@ -96,7 +95,7 @@ export function useDiffExpansion({
   const result = isRequested ? data : undefined
   // The patch and the texts refresh apart, and bb's diff can fail on texts with lines added after the last hunk of its patch.
   const texts =
-    result?.outcome === "available" && patch !== null && result.revision === toPatchRevision(patch)
+    result?.outcome === "available" && result.revision === toPatchRevision(patch)
       ? result.texts
       : undefined
   const failure = result !== undefined && result.outcome !== "available" ? result.message : null
