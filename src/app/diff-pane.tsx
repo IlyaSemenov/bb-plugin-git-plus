@@ -197,9 +197,6 @@ function Files({
   )
 }
 
-/** The class of the path in a file's header: right to left, so that a long path loses its start to the ellipsis and keeps the file name. */
-const pathClass = "min-w-0 truncate text-left font-mono text-xs [direction:rtl]"
-
 /** The words before the path that a file came from, which git reports for a rename and for a copy alone. */
 function toOriginLabel(kind: ChangeKind) {
   return kind === "copied" ? "Copied from" : "Renamed from"
@@ -220,45 +217,46 @@ function FileDiffView({
   headers: FileHeaderActions
 }) {
   const isCopied = headers.copiedPaths.has(file.path)
-  // `bdi dir="ltr"` keeps the path left to right inside the right-to-left element of `pathClass`.
-  const path = <bdi dir="ltr">{file.path}</bdi>
   return (
     <div className="overflow-clip rounded-lg border border-border">
-      <div className="border-b border-border bg-surface-raised px-3 py-1.5">
-        <div className="flex items-center gap-1.5">
+      <div className="border-b border-border bg-surface-raised px-3 py-2">
+        {/* The path breaks at any character, like the path the file came from, so that a narrow panel cuts neither of them and fills each line, and the copy button follows its last line. */}
+        <div className="font-mono text-xs leading-4 break-all">
           {/* The tooltips name no keys: O and ⌘C act on the list's selection rather than on this file, such as when a directory is selected. */}
           {canOpen ? (
             <WithTooltip text="Open file">
-              <button
-                type="button"
+              {/* An inline span rather than a button, whose box would push the copy button to a line of its own. */}
+              <span
+                role="button"
                 tabIndex={-1}
                 onClick={() => headers.opener.open(file.path)}
-                className={`${pathClass} cursor-pointer text-file-accent hover:underline`}
+                className="cursor-pointer text-file-accent hover:underline"
               >
-                {path}
-              </button>
+                {file.path}
+              </span>
             </WithTooltip>
           ) : (
-            <span className={pathClass}>{path}</span>
+            <span>{file.path}</span>
           )}
+          {/* The negative margin keeps the button, taller than a line, from spreading the lines of the path apart. */}
           <WithTooltip text="Copy file path">
             <button
               type="button"
               tabIndex={-1}
               aria-label={isCopied ? "Copied" : "Copy file path"}
               onClick={() => headers.onCopy([file.path])}
-              className="flex size-5 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground hover:bg-state-hover hover:text-foreground"
+              className="-my-0.5 ml-1.5 inline-flex size-5 cursor-pointer items-center justify-center rounded align-top text-muted-foreground hover:bg-state-hover hover:text-foreground"
             >
               <Icon name={isCopied ? "Check" : "Copy"} className="size-3.5" aria-hidden />
             </button>
           </WithTooltip>
         </div>
-        {/* The original path wraps on a line of its own, so that its directories stay visible in a narrow panel. */}
+        {/* The original path wraps on a line of its own, so that its directories stay visible in a narrow panel, and breaks at any character, unlike the words before it. */}
         {file.origPath !== undefined && (
           <div className="text-[11px] wrap-anywhere text-muted-foreground">
             {/* Fainter than the path, so that the words do not read as a part of it. */}
             <span className="text-subtle-foreground/65">{toOriginLabel(file.kind)}</span>{" "}
-            <span className="font-mono">{file.origPath}</span>
+            <span className="font-mono break-all">{file.origPath}</span>
           </div>
         )}
       </div>
