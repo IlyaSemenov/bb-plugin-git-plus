@@ -3,6 +3,7 @@
 import { experimental_useRpcMutation, experimental_useRpcQuery } from "@get-bb/plugin-sdk/app"
 import { type KeyboardEvent, type RefObject, useCallback, useEffect, useRef } from "react"
 
+import type { DiffSelection } from "../contracts/changes"
 import { serverContract } from "../contracts/server"
 
 import { copyText } from "./bb/clipboard"
@@ -35,6 +36,12 @@ function hasDiffSelection(pane: HTMLElement | null) {
   // A composed range places text inside bb's shadow DOM at its host in the diff pane.
   const range = selection.getComposedRanges?.()[0] ?? selection.getRangeAt(0)
   return !selection.isCollapsed && pane.contains(range.startContainer)
+}
+
+/** Returns a key that tells the changes of `selection` apart from those of another selection. */
+function toDiffSelectionKey(selection: DiffSelection) {
+  const paths = selection.paths === "all" ? "all" : selection.paths.join("\0")
+  return `${"sha" in selection ? selection.sha : selection.side}\0${paths}`
 }
 
 /** Coordinates the workspace queries, selection, commit draft and application shortcuts for one review. */
@@ -138,9 +145,16 @@ export function App({
       focusAppRef.current = null
     }
   }, [focusAppRef, focusView, view])
+  const logSelection = log.sha === null ? null : { sha: log.sha, paths: log.paths }
+  // The commit form shows no diff, which does not need the paths of a potentially large selection.
+  const changesSelection =
+    view === "changes" ? { side: sieve.activeSide, paths: sieve.getSelectedPaths() } : null
+  const diffSelection = view === "log" ? logSelection : changesSelection
+  const diffSelectionKey = diffSelection === null ? null : toDiffSelectionKey(diffSelection)
+  // Starts the diff of other changes at its top, but not a refresh of the same ones.
   useEffect(() => {
     diffRef.current?.scrollTo(0, 0)
-  }, [view, log.sha])
+  }, [view, diffSelectionKey])
 
   if (status.data?.outcome === "not_applicable") {
     return <p className="p-3 text-xs text-muted-foreground">{status.data.message}</p>
@@ -261,7 +275,7 @@ export function App({
             onClose={() => selectView("changes")}
           />
         ) : view === "log" ? (
-          log.sha !== null && (
+          logSelection !== null && (
             <>
               {log.truncated && (
                 <p className="px-3 pt-3 text-xs text-muted-foreground">
@@ -270,7 +284,7 @@ export function App({
               )}
               <DiffPane
                 environmentId={environmentId}
-                selection={{ sha: log.sha, paths: log.paths }}
+                selection={logSelection}
                 enabled={isVisible}
                 scrollRef={diffRef}
                 view={preferences}
@@ -296,14 +310,16 @@ export function App({
                 Some changes may not be listed.
               </p>
             )}
-            <DiffPane
-              environmentId={environmentId}
-              selection={{ side: sieve.activeSide, paths: sieve.getSelectedPaths() }}
-              enabled={isVisible}
-              scrollRef={diffRef}
-              view={preferences}
-              headers={headers}
-            />
+            {changesSelection !== null && (
+              <DiffPane
+                environmentId={environmentId}
+                selection={changesSelection}
+                enabled={isVisible}
+                scrollRef={diffRef}
+                view={preferences}
+                headers={headers}
+              />
+            )}
           </>
         )}
       </Panels>
