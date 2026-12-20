@@ -7,7 +7,11 @@ import { getPreferences, updatePreferences } from "../preferences"
 import { startShareDrag } from "./share-drag"
 
 /** The preferences that keep the share of the first of two panes that a splitter divides. */
-type SharePreference = "unstagedShare" | "wideListsShare"
+export type SharePreference =
+  | "unstagedShare"
+  | "commitsShare"
+  | "wideCommitsShare"
+  | "wideListsShare"
 
 /**
  * A handle over the end edge of its parent, the first pane, along `axis`: its right edge for x and its bottom edge for y.

@@ -56,7 +56,7 @@ const zoomsByKey: Readonly<Record<string, DiffZoom>> = Object.fromEntries(
  *
  * ⌘Enter or Ctrl+Enter opens the commit panel, L toggles history, W, U, and N toggle the diff view, F switches the layout, -, = or +, and 0 zoom the diff, and Space, Shift+Space, Page Down, and Page Up scroll it.
  * Esc leaves Changes for the thread's composer, and returns to Changes from Log and Commit.
- * In Log, ⌘C or Ctrl+C copies the selected commit hash.
+ * In Log, ⌘C or Ctrl+C copies the selected commit hash, unless Files has handled the press.
  * A held toggle acts once, while a held zoom or scroll repeats, as in editors.
  */
 export function toAppKeyAction(

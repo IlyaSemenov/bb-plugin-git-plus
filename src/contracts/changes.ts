@@ -76,10 +76,13 @@ export const maxSelectedPaths = 500
  */
 export const selectedPathsSchema = z.array(z.string().min(1)).min(1).max(maxSelectedPaths)
 
-/** A selection in a change list or the entire change made by a commit. */
+/** The selected paths, or `"all"` for every change of a side or a commit, whose count no request limit bounds. */
+export const pathSelectionSchema = z.union([z.literal("all"), selectedPathsSchema])
+
+/** A selection in a change list, or in the changes of a commit. */
 export const diffSelectionSchema = z.union([
-  z.object({ side: sideSchema, paths: selectedPathsSchema }),
-  z.object({ sha: commitShaSchema }),
+  z.object({ side: sideSchema, paths: pathSelectionSchema }),
+  z.object({ sha: commitShaSchema, paths: pathSelectionSchema }),
 ])
 
 /** The requested changes or commit for the diff pane. */
@@ -94,10 +97,17 @@ export const diffComparisonSchema = z.union([
 /** A working tree, index or commit comparison. */
 export type DiffComparison = z.infer<typeof diffComparisonSchema>
 
-/** The changes of a move: the selected paths, or `"all"` for every change on the side, whose count no request limit bounds. */
-export const moveSelectionSchema = z.union([z.literal("all"), selectedPathsSchema])
-
 const { shape: changeShape } = changeSchema
+
+/**
+ * The changes of a commit, in the order of a change list's tree.
+ *
+ * It is `truncated` when some changes are left out: those past the size budget of a response, and those whose names are not UTF-8.
+ */
+export const commitChangesSchema = z.object({
+  changes: z.array(changeSchema),
+  truncated: z.boolean(),
+})
 
 /** The diff of one changed file: the change, with its patch or why there is none. */
 export const fileDiffSchema = z.discriminatedUnion("outcome", [

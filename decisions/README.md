@@ -8,6 +8,7 @@
 ## Log
 
 - [Reviewing commit history](log/history.md) follows all parents in the log and shows each merge against its first parent.
+- [Browsing the files of a commit](log/commit-files.md): a tree of the commit's files beside the history, with a root row for the whole commit, rather than beside the diff or in place of the history; Changes has no root row.
 
 ## Preferences
 

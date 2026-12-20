@@ -8,7 +8,7 @@ import {
 } from "../../contracts/change-order"
 import type { Change } from "../../contracts/changes"
 
-/** A directory row: `path` is its path from the repository root, and `name` the part the row shows, which spans a chain of single-directory parents. */
+/** A directory row: `path` is its path from the repository root, empty for the {@link addRootNode | root row}, and `name` the part the row shows, which spans a chain of single-directory parents. */
 interface DirectoryNode {
   kind: "directory"
   key: string
@@ -127,6 +127,19 @@ export function buildChangeTree(changes: readonly Change[]): TreeNode[] {
     draft.files.push({ name: segments.at(-1)!.name, change })
   }
   return toNodes(root, "")
+}
+
+/** The key of the row that {@link addRootNode} adds. */
+export const rootKey = "d:"
+
+/** Puts `tree` in a root row named `name`, which stands for every change, such as to show a whole commit after a part of it. */
+export function addRootNode(tree: TreeNode[], name: string): TreeNode[] {
+  return [{ kind: "directory", key: rootKey, path: "", name, children: tree }]
+}
+
+/** Whether `node` is the row that {@link addRootNode} adds. */
+function isRootNode(node: TreeNode) {
+  return node.key === rootKey
 }
 
 /** Lists the rows of `tree` that are visible when the directories in `collapsed` hide their contents. */
@@ -345,7 +358,7 @@ export function moveInTree(
   }
 }
 
-/** The path that a request names to select `node`, such as for its diff or to stage it: a file's path, or a directory's with a trailing slash, which selects every change in it. */
+/** The path that a request names to select `node`, other than the root row, such as for its diff or to stage it: a file's path, or a directory's with a trailing slash, which selects every change in it. */
 export function toSelectedPath(node: TreeNode) {
   return node.kind === "directory" ? `${node.path}/` : node.change.path
 }
@@ -363,9 +376,10 @@ function findTopSelectedIndexes(rows: readonly TreeRow[], state: TreeState) {
   return indexes.filter(index => !isCovered(index))
 }
 
-/** The paths that a request names to select the selected rows, in their order: the {@link toSelectedPath} of each, except a row in a selected directory, whose path covers it. */
-export function toSelectedPaths(rows: readonly TreeRow[], state: TreeState) {
-  return findTopSelectedIndexes(rows, state).map(index => toSelectedPath(rows[index]!.node))
+/** The paths that a request names to select the selected rows, in their order: the {@link toSelectedPath} of each, except a row in a selected directory, whose path covers it, or `"all"` when the root row is selected. */
+export function toSelectedPaths(rows: readonly TreeRow[], state: TreeState): string[] | "all" {
+  const nodes = findTopSelectedIndexes(rows, state).map(index => rows[index]!.node)
+  return nodes.some(isRootNode) ? "all" : nodes.map(toSelectedPath)
 }
 
 /** The paths of the changed files that `node` is or holds, in tree order. */
@@ -376,16 +390,17 @@ function toFilePaths(node: TreeNode): string[] {
 /**
  * The paths that ⌘C copies from the selection, in tree order.
  *
- * When a picked row is a file, they are every file in the selection, including those in collapsed directories.
+ * When a picked row is a file or the root row, which has no path of its own, they are every file in the selection, including those in collapsed directories.
  * Otherwise they are the picked directories, without a trailing slash and without those inside another picked one.
  */
 export function toCopiedPaths(rows: readonly TreeRow[], state: TreeState) {
   const indexes = findSelectedIndexes(rows, state)
   // Picked rows, since the files that a selected directory brings along depend on whether it is expanded.
   const picked = indexes.filter(index => state.selected?.has(rows[index]!.node.key))
-  const hasFile = (picked.length > 0 ? picked : indexes).some(
-    index => rows[index]!.node.kind === "file",
-  )
+  const hasFile = (picked.length > 0 ? picked : indexes).some(index => {
+    const { node } = rows[index]!
+    return node.kind === "file" || isRootNode(node)
+  })
   const nodes = findTopSelectedIndexes(rows, state).map(index => rows[index]!.node)
   return hasFile
     ? nodes.flatMap(toFilePaths)

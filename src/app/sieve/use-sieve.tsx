@@ -16,8 +16,8 @@ import {
   type TreeState,
 } from "../change-tree/tree"
 import type { Layout } from "../layout/layout"
-
-import { SieveLists } from "./lists"
+import { ListPair } from "../layout/list-pair"
+import { defaultUnstagedShare } from "../preferences"
 
 const initialStates: Record<Side, TreeState> = {
   unstaged: initialTreeState,
@@ -124,11 +124,14 @@ export function useSieve({
 
   return {
     lists: (
-      <SieveLists
+      <ListPair
         layout={layout}
-        unstagedShare={unstagedShare}
-        unstaged={renderList("unstaged", "Unstaged")}
-        staged={renderList("staged", "Staged")}
+        share={unstagedShare}
+        preference="unstagedShare"
+        defaultShare={defaultUnstagedShare}
+        label="Resize the Unstaged and Staged lists"
+        first={renderList("unstaged", "Unstaged")}
+        second={renderList("staged", "Staged")}
       />
     ),
     activeListRef: listRefs[activeSide],

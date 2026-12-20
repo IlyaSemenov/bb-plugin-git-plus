@@ -93,8 +93,11 @@ Times are shown in your local time zone.
 Click a commit or press <kbd>↑</kbd> or <kbd>↓</kbd> to see its diff.
 For a merge, the diff shows what changed since its first parent.
 
-Use Older and Newer to move a page at a time, or press <kbd>Home</kbd> to return to the latest commit.
-Press <kbd>⌘C</kbd> (<kbd>Ctrl+C</kbd> on Windows and Linux) to copy the full SHA of the selected commit.
+To review a part of a large commit, press <kbd>Tab</kbd> to move to Files and select files and directories as in Changes.
+Select All files at the top of the tree to see the whole commit again.
+
+Use Older and Newer to move a page at a time, or press <kbd>Home</kbd> in the history to return to the latest commit.
+Press <kbd>⌘C</kbd> (<kbd>Ctrl+C</kbd> on Windows and Linux) to copy the full SHA of the selected commit; in Files, it copies paths as in Changes.
 Press <kbd>Esc</kbd> to return to Changes.
 
 ## Fetch, pull, and push

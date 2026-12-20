@@ -5,19 +5,20 @@ import * as z from "zod"
 
 import {
   changeSchema,
+  commitChangesSchema,
   diffComparisonSchema,
   diffSelectionSchema,
   diffsSchema,
   fileTextsResultSchema,
   moveFailedSchema,
-  moveSelectionSchema,
+  pathSelectionSchema,
   sideSchema,
   stagedCountSchema,
   workingTreeChangesSchema,
   workspacePrefixSchema,
 } from "./changes"
 import { commitInputSchema, commitResultSchema, lastCommitSchema } from "./commit"
-import { logInputSchema, logPageSchema } from "./log"
+import { commitShaSchema, logInputSchema, logPageSchema } from "./log"
 import {
   pushTargetSchema,
   remotesSchema,
@@ -62,6 +63,14 @@ export const serverContract = defineRpcContract({
     input: logInputSchema.extend({ environmentId: environmentIdSchema }),
     output: z.discriminatedUnion("outcome", [logPageSchema, notApplicableSchema]),
   },
+  /** Reads the changes of a commit against its first parent. */
+  commitChanges: {
+    input: z.object({ environmentId: environmentIdSchema, sha: commitShaSchema }),
+    output: z.discriminatedUnion("outcome", [
+      commitChangesSchema.extend({ outcome: z.literal("available") }),
+      notApplicableSchema,
+    ]),
+  },
   diff: {
     input: diffSelectionSchema.and(z.object({ environmentId: environmentIdSchema })),
     output: z.discriminatedUnion("outcome", [
@@ -83,7 +92,7 @@ export const serverContract = defineRpcContract({
     input: z.object({
       environmentId: environmentIdSchema,
       side: sideSchema,
-      paths: moveSelectionSchema,
+      paths: pathSelectionSchema,
     }),
     output: z.discriminatedUnion("outcome", [
       moveFailedSchema,

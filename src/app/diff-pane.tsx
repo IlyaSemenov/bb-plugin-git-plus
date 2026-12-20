@@ -86,7 +86,7 @@ interface FileHeaderActions {
 /**
  * Shows the diffs of the selected changes or commit.
  *
- * While another selection in the same change list loads, it keeps the previous diffs dimmed to avoid a flash on every move.
+ * While another selection in the same change list or commit loads, it keeps the previous diffs dimmed to avoid a flash on every move.
  * Switching lists or commits hides the previous diffs because they could show the same files at a different revision.
  */
 export function DiffPane({
@@ -97,9 +97,9 @@ export function DiffPane({
   view,
   headers,
 }: DiffPaneProps) {
-  const comparison = "sha" in selection ? selection : { side: selection.side }
-  const paths = "paths" in selection ? selection.paths : null
-  const isSendable = paths === null || (paths.length > 0 && paths.length <= maxSelectedPaths)
+  const comparison = "sha" in selection ? { sha: selection.sha } : { side: selection.side }
+  const { paths } = selection
+  const isSendable = paths === "all" || (paths.length > 0 && paths.length <= maxSelectedPaths)
   const query = experimental_useRpcQuery({
     contract: serverContract,
     method: "diff",
@@ -113,7 +113,7 @@ export function DiffPane({
   const last = useRef<{ listKey: string; data: NonNullable<typeof query.data> } | null>(null)
   if (query.data !== undefined) last.current = { listKey, data: query.data }
 
-  if (paths?.length === 0) {
+  if (paths !== "all" && paths.length === 0) {
     return (
       <Message>
         <NoChanges />

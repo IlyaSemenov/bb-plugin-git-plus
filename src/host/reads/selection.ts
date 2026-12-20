@@ -15,11 +15,12 @@ function createDirectoryIndex(): DirectoryIndex {
 }
 
 /**
- * Builds a test of whether a path is selected: a selected path that ends with a slash selects every path that starts with it, including itself, and any other selected path selects only itself.
+ * Builds a test of whether a path is selected: `"all"` selects every path, a selected path that ends with a slash selects every path that starts with it, including itself, and any other selected path selects only itself.
  *
  * It indexes the selected paths once for all the tests of a request, rather than compare each path with every selected one.
  */
-function createSelectionTest(paths: readonly string[]) {
+export function createSelectionTest(paths: readonly string[] | "all") {
+  if (paths === "all") return () => true
   const files = new Set<string>()
   const root = createDirectoryIndex()
   for (const selected of paths) {
@@ -66,7 +67,7 @@ export function selectChanges(
   side: Side,
   paths: readonly string[] | "all",
 ) {
-  const isRequested = paths === "all" ? () => true : createSelectionTest(paths)
+  const isRequested = createSelectionTest(paths)
   return {
     changes: status[side].filter(({ path }) => isRequested(path)),
     // A selected path is UTF-8 and its directories end at a `/`, so a skipped path in it keeps the selected prefix after its lossy decoding; a match can only overstate.

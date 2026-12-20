@@ -65,6 +65,16 @@ export function createGitHandlers(
       )
       return page.outcome === "not_git_repo" ? notGitRepo : page
     },
+    commitChanges: async ({ environmentId, sha }, { experimental_signal: signal }) => {
+      const workspace = await resolveWorkspace(sdk, environmentId, signal)
+      if (workspace.outcome !== "available") return workspace
+      const changes = await host.call(
+        "commitChanges",
+        { cwd: workspace.cwd, sha },
+        { hostId: workspace.hostId, signal },
+      )
+      return changes.outcome === "not_git_repo" ? notGitRepo : changes
+    },
     diff: async ({ environmentId, ...selection }, { experimental_signal: signal }) => {
       const workspace = await resolveWorkspace(sdk, environmentId, signal)
       if (workspace.outcome !== "available") return workspace

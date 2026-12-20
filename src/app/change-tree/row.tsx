@@ -81,7 +81,7 @@ interface TreeRowViewProps {
   onSelect(event: MouseEvent): void
   onToggle(): void
   /** Called on a double click of a file without modifier keys, which moves it to the other list. */
-  onMove(): void
+  onMove?(): void
 }
 
 /**
@@ -119,7 +119,7 @@ export function TreeRowView({
         // Two quick clicks with a modifier, such as a ⌘-click that undoes another, change the selection only.
         if (!isPlainClick(event)) return
         if (node.kind === "directory") onToggle()
-        else onMove()
+        else onMove?.()
       }}
       style={{ top, height: rowHeight, paddingLeft: `${0.5 + depth}rem` }}
       className={`absolute inset-x-0 flex cursor-default items-center pr-3 whitespace-nowrap text-foreground ${

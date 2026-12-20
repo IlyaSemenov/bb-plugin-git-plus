@@ -14,6 +14,12 @@ export const defaultListsShare = 0.4
 /** The share of the Unstaged list that a double click on the handle between the lists restores. */
 export const defaultUnstagedShare = 0.5
 
+/** The share of the commit history in the width of Log's lists in the tall layout that a double click on the handle restores. */
+export const defaultCommitsShare = 0.6
+
+/** The share of the commit history in the height of Log's lists in the wide layout that a double click on the handle restores. */
+export const defaultWideCommitsShare = 0.5
+
 /** The share of the lists in the width of the wide layout that a double click on the handle between them and the diff restores. */
 export const defaultWideListsShare = 0.3
 
@@ -38,6 +44,10 @@ const preferencesSchema = z.object({
   listsShare: toShareSchema(defaultListsShare),
   /** The share of the Unstaged list among the lists: of their width in the tall layout, of their height in the wide one. */
   unstagedShare: toShareSchema(defaultUnstagedShare),
+  /** The share of the commit history in the width of the lists of Log in the tall layout. */
+  commitsShare: toShareSchema(defaultCommitsShare),
+  /** The share of the commit history in the height of the lists of Log in the wide layout. */
+  wideCommitsShare: toShareSchema(defaultWideCommitsShare),
   /** The share of the lists in the width of the wide layout. */
   wideListsShare: toShareSchema(defaultWideListsShare),
   /** The font size of the diff, in pixels. */

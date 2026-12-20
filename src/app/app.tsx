@@ -17,7 +17,7 @@ import { isKeyOfTarget, toAppKeyAction } from "./keys"
 import { type Layout, useLayout } from "./layout/layout"
 import { Panels } from "./layout/panels"
 import { TopBar } from "./layout/top-bar"
-import { useLog } from "./log/use-log"
+import { useHistory } from "./log/use-history"
 import { NoChanges } from "./no-changes"
 import { useNoticeExpiry } from "./notice"
 import { toggleDiffView, usePreferences, zoomDiff } from "./preferences"
@@ -104,8 +104,12 @@ export function App({
     opener,
     onCopy: copyPath.copy,
   })
-  const log = useLog({
+  const log = useHistory({
+    reviewKey,
     environmentId,
+    layout,
+    commitsShare: preferences.commitsShare,
+    wideCommitsShare: preferences.wideCommitsShare,
     tip: view === "log" ? (last?.sha ?? null) : null,
     cursor,
     onSelect: (tip, next) => selectLogCommit(reviewKey, tip, next),
@@ -114,8 +118,9 @@ export function App({
     error:
       lastCommit.error?.message ??
       (lastCommit.data?.outcome === "not_applicable" ? lastCommit.data.message : null),
+    onCopy: copyPath.copy,
   })
-  const activeListRef = view === "log" ? log.listRef : sieve.activeListRef
+  const activeListRef = view === "log" ? log.activeListRef : sieve.activeListRef
   const focusView = useCallback(
     () =>
       isCommitOpen
@@ -227,7 +232,7 @@ export function App({
         layout={layout}
         diffRef={diffRef}
         preferences={preferences}
-        listPane={view === "log" ? log.list : sieve.lists}
+        listPane={view === "log" ? log.lists : sieve.lists}
         onToggleLayout={toggleLayout}
         focusApp={() => {
           if (!appRef.current?.contains(document.activeElement)) focusAppRef.current?.()
@@ -257,14 +262,21 @@ export function App({
           />
         ) : view === "log" ? (
           log.sha !== null && (
-            <DiffPane
-              environmentId={environmentId}
-              selection={{ sha: log.sha }}
-              enabled={isVisible}
-              scrollRef={diffRef}
-              view={preferences}
-              headers={headers}
-            />
+            <>
+              {log.truncated && (
+                <p className="px-3 pt-3 text-xs text-muted-foreground">
+                  Some files of the commit may not be listed.
+                </p>
+              )}
+              <DiffPane
+                environmentId={environmentId}
+                selection={{ sha: log.sha, paths: log.paths }}
+                enabled={isVisible}
+                scrollRef={diffRef}
+                view={preferences}
+                headers={headers}
+              />
+            </>
           )
         ) : changes === null ? (
           status.error === null ? (

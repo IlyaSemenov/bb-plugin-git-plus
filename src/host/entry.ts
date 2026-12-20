@@ -5,7 +5,7 @@ import { experimental_defineHostEntry } from "@get-bb/plugin-sdk/host"
 import { hostContract } from "../contracts/host"
 
 import { commitIndex, readLastCommit } from "./commit"
-import { readCommitDiff, readCommitFileTexts, readLog } from "./reads/log"
+import { readCommitChangeList, readCommitDiff, readCommitFileTexts, readLog } from "./reads/log"
 import { readDiffsOutcome, readFileTextsOutcome, readStatusOutcome } from "./reads/outcomes"
 import { moveChanges } from "./stage"
 import { runSyncCommand } from "./sync"
@@ -15,9 +15,10 @@ export default experimental_defineHostEntry({
   handlers: {
     status: ({ cwd }, { signal }) => readStatusOutcome(cwd, signal),
     log: ({ cwd, tip, skip }, { signal }) => readLog(cwd, tip, skip, signal),
+    commitChanges: ({ cwd, sha }, { signal }) => readCommitChangeList(cwd, sha, signal),
     diff: (input, { signal }) =>
       "sha" in input
-        ? readCommitDiff(input.cwd, input.sha, signal)
+        ? readCommitDiff(input.cwd, input.sha, input.paths, signal)
         : readDiffsOutcome(input.cwd, input.side, input.paths, signal),
     fileTexts: (input, { signal }) =>
       "sha" in input

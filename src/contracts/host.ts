@@ -5,19 +5,20 @@ import * as z from "zod"
 
 import {
   changeSchema,
+  commitChangesSchema,
   diffComparisonSchema,
   diffSelectionSchema,
   diffsSchema,
   fileTextsResultSchema,
   moveFailedSchema,
-  moveSelectionSchema,
+  pathSelectionSchema,
   sideSchema,
   stagedCountSchema,
   workingTreeChangesSchema,
   workspacePrefixSchema,
 } from "./changes"
 import { commitInputSchema, commitResultSchema, lastCommitSchema } from "./commit"
-import { logInputSchema, logPageSchema } from "./log"
+import { commitShaSchema, logInputSchema, logPageSchema } from "./log"
 import {
   pushTargetSchema,
   remotesSchema,
@@ -56,6 +57,15 @@ export const hostContract = defineRpcContract({
     output: z.discriminatedUnion("outcome", [logPageSchema, notGitRepoSchema]),
     experimental_retryable: true,
   },
+  /** Reads the changes of a commit against its first parent. */
+  commitChanges: {
+    input: z.object({ cwd: cwdSchema, sha: commitShaSchema }),
+    output: z.discriminatedUnion("outcome", [
+      commitChangesSchema.extend({ outcome: z.literal("available") }),
+      notGitRepoSchema,
+    ]),
+    experimental_retryable: true,
+  },
   diff: {
     input: diffSelectionSchema.and(z.object({ cwd: cwdSchema })),
     output: z.discriminatedUnion("outcome", [
@@ -72,7 +82,7 @@ export const hostContract = defineRpcContract({
   },
   /** Moves the changes on `side` at `paths`, or all of them, to the other side: stages unstaged changes, or unstages staged ones. */
   move: {
-    input: z.object({ cwd: cwdSchema, side: sideSchema, paths: moveSelectionSchema }),
+    input: z.object({ cwd: cwdSchema, side: sideSchema, paths: pathSelectionSchema }),
     output: z.discriminatedUnion("outcome", [
       moveFailedSchema,
       z.object({ outcome: z.literal("moved") }),

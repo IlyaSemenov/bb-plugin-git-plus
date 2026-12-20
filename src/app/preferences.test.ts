@@ -17,6 +17,8 @@ const defaults = {
   lineNumbers: true,
   listsShare: defaultListsShare,
   unstagedShare: defaultUnstagedShare,
+  commitsShare: 0.6,
+  wideCommitsShare: 0.5,
   wideListsShare: defaultWideListsShare,
   diffFontSize: defaultDiffFontSize,
 }
@@ -37,6 +39,8 @@ describe("parsePreferences", () => {
       lineNumbers: false,
       listsShare: 0.6,
       unstagedShare: 0.3,
+      commitsShare: 0.7,
+      wideCommitsShare: 0.4,
       wideListsShare: 0.4,
       diffFontSize: 15,
     }
@@ -53,6 +57,8 @@ describe("parsePreferences", () => {
             lineNumbers: "{",
             listsShare: "2",
             unstagedShare: "0.1",
+            commitsShare: "1",
+            wideCommitsShare: "0",
             wideListsShare: "0.9",
             diffFontSize: "12.5",
           })[name],

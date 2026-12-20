@@ -63,19 +63,19 @@ interface ChangeListProps {
   onFocus(): void
   /** Called on Tab and Shift+Tab, which move focus to the other list. */
   onSwitch(): void
-  /** Called on Enter with the paths of the selected entries, and on a double click of a file with its path, to move them to the other list. */
-  onMove(paths: readonly string[]): void
+  /** Called on Enter with the {@link toSelectedPaths} of the selection, and on a double click of a file with its path, to move them to the other list; a list without it moves nothing. */
+  onMove?(paths: readonly string[] | "all"): void
   /** Called on Shift+Enter, which moves every entry of the list to the other list. */
-  onMoveAll(): void
-  /** Called on O with the selected row, while it alone is selected, to open its file. */
-  onOpen(row: TreeRow): void
+  onMoveAll?(): void
+  /** Called on O with the selected row, while it alone is selected, to open its file; a list without it opens nothing. */
+  onOpen?(row: TreeRow): void
   /** Called on ⌘C or Ctrl+C with the {@link toCopiedPaths} of the selection, to copy them. */
   onCopy(paths: readonly string[]): void
   /** The focusable tree element, which the app focuses. */
   listRef: RefObject<HTMLDivElement | null>
 }
 
-/** A tree of the changes on one side, which takes focus, moves its cursor with the arrow keys, and selects several entries with Shift, ⌘, and ⌘A. */
+/** A tree of changes, such as of one side of the index, which takes focus, moves its cursor with the arrow keys, and selects several entries with Shift, ⌘, and ⌘A. */
 export function ChangeList({
   title,
   count,
@@ -127,16 +127,16 @@ export function ChangeList({
   useEffect(scrollToCursor, [listRef, cursorIndex])
 
   const onKeyDown = (event: KeyboardEvent) => {
-    const enterAction = toListEnterAction(event)
+    const enterAction = onMove && onMoveAll ? toListEnterAction(event) : null
     if (enterAction !== null) {
       event.preventDefault()
       // A held key would move the entry that takes the moved one's place, and the next after it.
       if (event.repeat) return
       if (enterAction === "moveAll") {
-        if (rows.length > 0) onMoveAll()
+        if (rows.length > 0) onMoveAll?.()
       } else {
         const paths = toSelectedPaths(rows, state)
-        if (paths.length > 0) onMove(paths)
+        if (paths === "all" || paths.length > 0) onMove?.(paths)
       }
       return
     }
@@ -153,7 +153,7 @@ export function ChangeList({
     }
     if (event.metaKey || event.ctrlKey || event.altKey) return
     // Letter keys match by their position on a non-Latin layout, such as Russian, as bb's own shortcuts do.
-    if (experimental_matchesShortcutKey(event, "o")) {
+    if (onOpen && experimental_matchesShortcutKey(event, "o")) {
       event.preventDefault()
       // Among several selected rows, no one row is the one to open.
       if (selectedIndexes.length === 1) onOpen(rows[selectedIndexes[0]!]!)
@@ -240,7 +240,7 @@ export function ChangeList({
                   isHighlighted={isActive && selectedSet.has(index)}
                   isCollapsed={state.collapsed.has(row.node.key)}
                   onSelect={event => selectOnClick(index, event)}
-                  onMove={() => onMove([toSelectedPath(row.node)])}
+                  onMove={onMove && (() => onMove([toSelectedPath(row.node)]))}
                   onToggle={() =>
                     onStateChange(selectRow(rows, toggleDirectory(state, row.node.key), index))
                   }

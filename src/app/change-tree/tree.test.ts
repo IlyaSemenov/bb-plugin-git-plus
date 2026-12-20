@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest"
 import type { Change } from "../../contracts/changes"
 
 import {
+  addRootNode,
   buildChangeTree,
   extendSelection,
   findCursorIndex,
@@ -10,6 +11,7 @@ import {
   initialTreeState,
   moveInTree,
   pinSelection,
+  rootKey,
   selectAllRows,
   toCopiedPaths,
   toggleRow,
@@ -63,6 +65,17 @@ describe("buildChangeTree", () => {
     expect(toSelectedPath((tree[0] as Extract<TreeNode, { kind: "directory" }>).children[0]!)).toBe(
       "vendor/nested/",
     )
+  })
+})
+
+describe("addRootNode", () => {
+  test("puts the tree in a root row with the given name", () => {
+    const tree = addRootNode(
+      buildChangeTree([modified("src/a.ts"), modified("b.txt")]),
+      "All files",
+    )
+    expect(describeRows(tree)).toEqual(["All files", "  src", "    a.ts", "  b.txt"])
+    expect(tree[0]).toMatchObject({ kind: "directory", key: rootKey, path: "" })
   })
 })
 
@@ -390,6 +403,16 @@ describe("toSelectedPaths", () => {
     expect(toSelectedPaths(rows, selectAllRows(rows, initialTreeState))).toEqual(["dir/", "d"])
   })
 
+  test("selects every change with the root row, alone or among other rows", () => {
+    const rooted = toVisibleRows(
+      addRootNode(buildChangeTree([modified("a"), modified("b")]), "All"),
+      new Set(),
+    )
+    expect(toSelectedPaths(rooted, { ...initialTreeState, cursor: rootKey })).toBe("all")
+    const selected = new Set([rootKey, "f:a"])
+    expect(toSelectedPaths(rooted, { ...initialTreeState, cursor: "f:a", selected })).toBe("all")
+  })
+
   test("names nothing in an empty list", () => {
     expect(toSelectedPaths([], initialTreeState)).toEqual([])
   })
@@ -424,6 +447,17 @@ describe("toCopiedPaths", () => {
     expect(toCopiedPaths(rows, { ...initialTreeState, cursor: "f:e", selected })).toEqual([
       "dir/sub/a",
       "dir/sub/b",
+      "e",
+    ])
+  })
+
+  test("names every changed file for the root row, which has no path of its own", () => {
+    const rows = toVisibleRows(addRootNode(tree, "All"), new Set(["d:other"]))
+    expect(toCopiedPaths(rows, { ...initialTreeState, cursor: rootKey })).toEqual([
+      "dir/sub/a",
+      "dir/sub/b",
+      "dir/c",
+      "other/d",
       "e",
     ])
   })
@@ -487,6 +521,12 @@ describe("moveInTree", () => {
 
   test("keeps a top-level file selected on collapse and expand", () => {
     expect(move("f:c.txt", ["collapse", "expand"])).toEqual({ selected: "f:c.txt", collapsed: [] })
+  })
+
+  test("steps out of a top-level row to the root row", () => {
+    const rows = toVisibleRows(addRootNode(tree, "All"), new Set())
+    const state = moveInTree(rows, { ...initialTreeState, cursor: "f:c.txt" }, "collapse")
+    expect(state.cursor).toBe(rootKey)
   })
 
   describe("with extend", () => {

@@ -16,6 +16,8 @@ export function useLog({
   enabled,
   placeholder,
   error,
+  onFocus,
+  onSwitch,
 }: {
   environmentId: string
   /** The current tip, or null outside Log, during loading or on an unborn branch. */
@@ -27,6 +29,10 @@ export function useLog({
   placeholder: string
   /** A failure to read the tip, shown above any cached commits. */
   error: string | null
+  /** Called when the list takes focus. */
+  onFocus(): void
+  /** Called on Tab and Shift+Tab, which move focus to the commit's files. */
+  onSwitch(): void
 }) {
   const listRef = useRef<HTMLDivElement>(null)
   const selectedRef = useRef<HTMLDivElement>(null)
@@ -57,7 +63,13 @@ export function useLog({
     if (tip !== null) onSelect(tip, next)
   }
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
+    if (event.metaKey || event.ctrlKey || event.altKey) return
+    if (event.key === "Tab") {
+      event.preventDefault()
+      onSwitch()
+      return
+    }
+    if (event.shiftKey) return
     const next = moveLogCursor(cursor, event.key, commits.length, hasMore)
     if (next) {
       event.preventDefault()
@@ -81,6 +93,7 @@ export function useLog({
         aria-activedescendant={selected ? `${id}-${index}` : undefined}
         tabIndex={0}
         onKeyDown={onKeyDown}
+        onFocus={onFocus}
         className="group/log min-h-0 flex-1 overflow-auto text-xs outline-none select-none"
       >
         {commits.map(({ sha, subject, author, authoredAt }, row) => (

@@ -1,10 +1,11 @@
 // Serves the host contract: reads the status and diffs of the repository that contains a directory.
 
 import { sortByTreeOrder } from "../../contracts/change-order"
-import type { Change, Side, WorkingTreeChanges } from "../../contracts/changes"
+import type { Side, WorkingTreeChanges } from "../../contracts/changes"
 import { findRepositoryRoot, runGit } from "../git"
 import { readPushTarget, readRemotes } from "../remotes"
 
+import { limitChanges } from "./change-limit"
 import { readDiffs } from "./diff"
 import { readFileTexts } from "./file-texts"
 import { selectChanges } from "./selection"
@@ -19,17 +20,17 @@ export function limitStatus(
   status: Pick<ParsedStatus, Side | "skipped">,
   maxSideJsonBytes = maxStatusSideJsonBytes,
 ): WorkingTreeChanges {
-  let truncated = status.skipped.unstaged.length > 0 || status.skipped.staged.length > 0
-  const limitSide = (changes: Change[]) => {
-    let bytes = 0
-    const index = changes.findIndex(
-      change => (bytes += Buffer.byteLength(JSON.stringify(change)) + 1) > maxSideJsonBytes,
-    )
-    if (index === -1) return changes
-    truncated = true
-    return changes.slice(0, index)
+  const unstaged = limitChanges(status.unstaged, maxSideJsonBytes)
+  const staged = limitChanges(status.staged, maxSideJsonBytes)
+  return {
+    unstaged: unstaged.changes,
+    staged: staged.changes,
+    truncated:
+      unstaged.truncated ||
+      staged.truncated ||
+      status.skipped.unstaged.length > 0 ||
+      status.skipped.staged.length > 0,
   }
-  return { unstaged: limitSide(status.unstaged), staged: limitSide(status.staged), truncated }
 }
 
 /** Reads the path of the workspace `cwd` from the root of its repository, with a trailing slash, or empty at the root. */
@@ -73,14 +74,14 @@ export async function readStatusOutcome(cwd: string, signal?: AbortSignal) {
 }
 
 /**
- * Reads the diffs of the changes on `side` at `paths` of the repository that contains `cwd`.
+ * Reads the diffs of the changes on `side` at `paths`, or of every change on it for `"all"`, of the repository that contains `cwd`.
  *
  * It selects the paths from the status of `side` that it reads first, so it diffs only changes that git lists, not ignored or unlisted files.
  */
 export async function readDiffsOutcome(
   cwd: string,
   side: Side,
-  paths: readonly string[],
+  paths: readonly string[] | "all",
   signal?: AbortSignal,
 ) {
   const root = await findRepositoryRoot(cwd, signal)

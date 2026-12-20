@@ -4,7 +4,7 @@ import { logPageSize } from "../../contracts/log"
 import { runGit } from "../git"
 import { createTestRepository, type TestRepository } from "../testing"
 
-import { readCommitDiff, readCommitFileTexts, readLog } from "./log"
+import { readCommitChangeList, readCommitDiff, readCommitFileTexts, readLog } from "./log"
 
 describe("commit history", () => {
   let repo: TestRepository
@@ -68,16 +68,88 @@ describe("commit history", () => {
     repo.write("a", "original\n")
     const root = await commit("Root")
     repo.write("a", "local\n")
-    expect(await readCommitDiff(repo.root, root)).toMatchObject({
+    expect(await readCommitDiff(repo.root, root, "all")).toMatchObject({
       outcome: "available",
       truncated: false,
       files: [{ kind: "added", path: "a", patch: expect.stringContaining("+original") }],
     })
     repo.git(["commit", "--allow-empty", "-qm", "Empty"])
-    expect(await readCommitDiff(repo.root, await readHead())).toEqual({
+    expect(await readCommitDiff(repo.root, await readHead(), "all")).toEqual({
       outcome: "available",
       files: [],
       truncated: false,
+    })
+  })
+
+  test("lists the changes of a commit in tree order", async () => {
+    repo.write("z.txt", "z\n")
+    repo.write("gone.txt", "gone\n")
+    repo.write("old name", "moved\n".repeat(10))
+    await commit("Base")
+    repo.write("z.txt", "edited\n")
+    repo.removePath("gone.txt")
+    repo.removePath("old name")
+    repo.write("dir/new name", "moved\n".repeat(10))
+    repo.write("a.txt", "a\n")
+    const sha = await commit("Change")
+    expect(await readCommitChangeList(repo.root, sha)).toEqual({
+      outcome: "available",
+      changes: [
+        { path: "dir/new name", origPath: "old name", kind: "renamed" },
+        { path: "a.txt", kind: "added" },
+        { path: "gone.txt", kind: "deleted" },
+        { path: "z.txt", kind: "modified" },
+      ],
+      truncated: false,
+    })
+  })
+
+  test("reads the diffs of the selected files and directories of a commit", async () => {
+    repo.write("dir/a", "a\n")
+    repo.write("dir/b", "b\n")
+    repo.write("dir.txt", "dir\n")
+    repo.write("other", "other\n")
+    const sha = await commit("Root")
+    expect(await readCommitDiff(repo.root, sha, ["dir/", "other"])).toMatchObject({
+      outcome: "available",
+      truncated: false,
+      files: [{ path: "dir/a" }, { path: "dir/b" }, { path: "other" }],
+    })
+  })
+
+  describe("a change whose name is not UTF-8", () => {
+    /** Commits `src/a.ts` and a copy of it in `other/` named with a byte that is not UTF-8, which the file systems of macOS reject. */
+    const commitSkippedName = async () => {
+      repo.write("src/a.ts", "a\n")
+      repo.git(["add", "-A"])
+      // The name that git gives the blob, which depends on the object format of the repository.
+      const blob = (await runGit(repo.root, ["rev-parse", ":src/a.ts"])).trim()
+      repo.git(
+        ["update-index", "--add", "--index-info"],
+        Buffer.concat([Buffer.from(`100644 ${blob}\tother/`), Buffer.from([0xff, 0x0a])]),
+      )
+      // Without `add -A`, which would stage the deletion of the file that the working tree lacks.
+      repo.git(["commit", "-qm", "Root"])
+      return readHead()
+    }
+
+    test("leaves it out of the commit's changes, which it marks as truncated", async () => {
+      const sha = await commitSkippedName()
+      expect(await readCommitChangeList(repo.root, sha)).toEqual({
+        outcome: "available",
+        changes: [{ path: "src/a.ts", kind: "added" }],
+        truncated: true,
+      })
+    })
+
+    test("marks only a diff whose selection may hold it as truncated", async () => {
+      const sha = await commitSkippedName()
+      expect(await readCommitDiff(repo.root, sha, ["src/"])).toMatchObject({ truncated: false })
+      expect(await readCommitDiff(repo.root, sha, ["other/"])).toMatchObject({
+        files: [],
+        truncated: true,
+      })
+      expect(await readCommitDiff(repo.root, sha, "all")).toMatchObject({ truncated: true })
     })
   })
 
@@ -93,7 +165,7 @@ describe("commit history", () => {
       commits: [{ sha: tip }],
       hasMore: false,
     })
-    expect(await readCommitDiff(shallow, tip)).toMatchObject({
+    expect(await readCommitDiff(shallow, tip, "all")).toMatchObject({
       files: [
         { kind: "added", path: "a", patch: expect.stringContaining("+base") },
         { kind: "added", path: "b", patch: expect.stringContaining("+tip") },
@@ -110,7 +182,7 @@ describe("commit history", () => {
     const sha = await commit("Rename")
     repo.write("new name", "unrelated")
     await commit("Later")
-    expect(await readCommitDiff(repo.root, sha)).toMatchObject({
+    expect(await readCommitDiff(repo.root, sha, "all")).toMatchObject({
       files: [
         {
           kind: "renamed",
@@ -146,7 +218,7 @@ describe("commit history", () => {
     expect(await readLog(repo.root, merge, 0)).toMatchObject({
       commits: expect.arrayContaining([expect.objectContaining({ sha: topic })]),
     })
-    expect(await readCommitDiff(repo.root, merge)).toMatchObject({
+    expect(await readCommitDiff(repo.root, merge, "all")).toMatchObject({
       files: [{ kind: "added", path: "topic", patch: expect.stringContaining("+topic") }],
     })
   })

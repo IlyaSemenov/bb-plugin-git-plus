@@ -97,9 +97,9 @@ export function toTallRows(listsShare: number) {
   return `minmax(0, ${listsShare}fr) auto minmax(0, ${1 - listsShare}fr)`
 }
 
-/** Grid columns of the side-by-side lists that give Unstaged `unstagedShare` of the width, but neither list less than {@link minListWidth}. */
-export function toSieveColumns(unstagedShare: number) {
-  return toShareTracks(unstagedShare, minListWidth, minListWidth)
+/** Grid columns of two lists side by side that give the first `share` of the width, but neither list less than {@link minListWidth}. */
+export function toPairColumns(share: number) {
+  return toShareTracks(share, minListWidth, minListWidth)
 }
 
 /** Grid columns of the wide layout that give the lists `listsShare` of the width, but no less than {@link minListWidth}. */
@@ -107,7 +107,7 @@ export function toWideColumns(listsShare: number) {
   return toShareTracks(listsShare, minListWidth, "0")
 }
 
-/** Grid rows of the stacked lists that give Unstaged `unstagedShare` of their height. */
-export function toSieveRows(unstagedShare: number) {
-  return toShareTracks(unstagedShare, "0", "0")
+/** Grid rows of two stacked lists that give the first `share` of their height. */
+export function toPairRows(share: number) {
+  return toShareTracks(share, "0", "0")
 }
