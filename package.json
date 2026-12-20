@@ -1,6 +1,6 @@
 {
   "name": "bb-plugin-git-plus",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "private": true,
   "description": "Plugin for the bb agentic IDE: a keyboard-first Git client to review your agent's changes as it works, stage what you approve with a keypress, and commit and push without leaving the thread.",
   "keywords": [
