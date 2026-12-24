@@ -11,6 +11,8 @@ interface GitRunOptions {
   okExitCodes?: readonly number[]
   /** The standard input of git, such as pathspecs for `--pathspec-from-file=-`; without it, git reads none. */
   input?: string
+  /** Environment variables of git beside those of the host, such as `GIT_INDEX_FILE`. */
+  env?: NodeJS.ProcessEnv
 }
 
 interface GitBufferOptions extends GitRunOptions {
@@ -59,7 +61,7 @@ export function streamGit(
   onOutput: (chunk: Buffer) => boolean,
   options: GitRunOptions = {},
 ) {
-  const { signal, okExitCodes = [0], input } = options
+  const { signal, okExitCodes = [0], input, env } = options
   return new Promise<void>((resolve, reject) => {
     if (signal?.aborted) {
       reject(signal.reason)
@@ -83,6 +85,7 @@ export function streamGit(
         GIT_GLOB_PATHSPECS: undefined,
         GIT_NOGLOB_PATHSPECS: undefined,
         GIT_ICASE_PATHSPECS: undefined,
+        ...env,
       },
     })
     // Stops git and the processes it started, such as hooks and transport helpers, which outlive a stop of git alone.

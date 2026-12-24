@@ -1,6 +1,7 @@
 import { sortByTreeOrder } from "../../contracts/change-order"
 import type { Change } from "../../contracts/changes"
 import { type LogCommit, logPageSize } from "../../contracts/log"
+import { createSelectionTest } from "../../contracts/path-selection"
 import { findRepositoryRoot, runGit, runGitBuffer } from "../git"
 
 import { toChange } from "./change-codes"
@@ -8,7 +9,6 @@ import { limitChanges } from "./change-limit"
 import { readDiffs, toDiffTreeArgs } from "./diff"
 import { readFileTexts } from "./file-texts"
 import { decodeNulSeparated } from "./nul-separated"
-import { createSelectionTest } from "./selection"
 
 /** Reads a page of git log from a fixed tip so that advancing HEAD cannot shift later pages. */
 export async function readLog(cwd: string, tip: string, skip: number, signal?: AbortSignal) {

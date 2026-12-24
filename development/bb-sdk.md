@@ -5,3 +5,4 @@
 - Keep `@types/better-sqlite3` and `hono` in `devDependencies`: the SDK declarations import their types.
 - Raise `engines.bb` and `engines.bbPluginSdk` of `package.json` to the versions that first provide every SDK API the plugin uses; bb refuses to install or update the plugin outside these ranges.
 - Keep every package that `bb plugin build` bundles in `dependencies`: bb installs the plugin from Git with `npm install --omit=dev` and builds it on the user's machine.
+- Leave an absent field out of the input of an RPC query rather than set it to `undefined`: an input must be JSON, and bb crashes the tab on `undefined`, which neither the types nor the unit tests catch.

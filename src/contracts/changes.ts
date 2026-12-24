@@ -66,6 +66,22 @@ export function toWorkspacePath(path: string, workspacePrefix: string) {
   return path.startsWith(workspacePrefix) ? path.slice(workspacePrefix.length) : null
 }
 
+/** The two paths of a renamed file. */
+const renamePairSchema = z.object({
+  path: changeSchema.shape.path,
+  origPath: z.string().min(1),
+})
+
+/** The two paths of a renamed file. */
+export type RenamePair = z.infer<typeof renamePairSchema>
+
+/**
+ * The renames that Unstaged shows with either path in the selection.
+ *
+ * The host pairs deleted and untracked files by them instead of looking for renames again, so that a request acts on the changes that the user sees.
+ */
+export const shownRenamesSchema = z.array(renamePairSchema)
+
 /** The most paths one request may select. */
 export const maxSelectedPaths = 500
 
@@ -81,7 +97,7 @@ export const pathSelectionSchema = z.union([z.literal("all"), selectedPathsSchem
 
 /** A selection in a change list, or in the changes of a commit. */
 export const diffSelectionSchema = z.union([
-  z.object({ side: sideSchema, paths: pathSelectionSchema }),
+  z.object({ side: sideSchema, paths: pathSelectionSchema, renames: shownRenamesSchema }),
   z.object({ sha: commitShaSchema, paths: pathSelectionSchema }),
 ])
 

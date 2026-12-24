@@ -67,8 +67,8 @@ describe("moveChanges", () => {
   }
 
   /** The paths on each side of the repository's status. */
-  async function readSides() {
-    const status = await readStatus(repository.root)
+  async function readSides(pairRenames = false) {
+    const status = await readStatus(repository.root, { pairRenames })
     const toPaths = (changes: readonly Change[]) =>
       changes.map(({ path, origPath }) => (origPath === undefined ? path : `${origPath} → ${path}`))
     return { unstaged: toPaths(status.unstaged), staged: toPaths(status.staged) }
@@ -135,6 +135,61 @@ describe("moveChanges", () => {
     expect(await readSides()).toEqual({ unstaged: ["p", "p/q"], staged: [] })
     expect(readIndex()).toMatch(/\tp\n$/)
     expect(readFileSync(join(repository.root, "p/q"), "utf8")).toBe("nested\n")
+  })
+
+  describe("a file moved in the working tree", () => {
+    beforeEach(() => {
+      commit({ "dir/old": "moved\n".repeat(10), other: "other\n" })
+      repository.removePath("dir/old")
+      repository.write("new", "moved\n".repeat(10))
+      repository.write("other", "changed\n")
+    })
+
+    test("stages and unstages both paths when the user sees a rename", async () => {
+      const options = { renames: [{ path: "new", origPath: "dir/old" }] }
+      expect((await readSides(true)).unstaged).toEqual(["other", "dir/old → new"])
+      expect(await moveChanges(repository.root, "unstaged", ["new"], options)).toEqual({
+        outcome: "moved",
+      })
+      expect(await readSides(true)).toEqual({ unstaged: ["other"], staged: ["dir/old → new"] })
+      expect(await moveChanges(repository.root, "staged", ["new"], options)).toEqual({
+        outcome: "moved",
+      })
+      expect((await readSides(true)).staged).toEqual([])
+    })
+
+    test("stages one path alone when the user sees the files apart", async () => {
+      expect(await moveChanges(repository.root, "unstaged", ["new"])).toEqual({ outcome: "moved" })
+      expect(await readSides()).toEqual({ unstaged: ["dir/old", "other"], staged: ["new"] })
+    })
+
+    test("stages the directory that a renamed file left without that file's deletion", async () => {
+      repository.write("dir/added", "added\n")
+      const options = { renames: [{ path: "new", origPath: "dir/old" }] }
+      expect(await moveChanges(repository.root, "unstaged", ["dir/"], options)).toEqual({
+        outcome: "moved",
+      })
+      expect(await readSides(true)).toEqual({
+        unstaged: ["other", "dir/old → new"],
+        staged: ["dir/added"],
+      })
+    })
+
+    test("stages the new path alone once the original one is back", async () => {
+      repository.write("dir/old", "moved\n".repeat(10))
+      const options = { renames: [{ path: "new", origPath: "dir/old" }] }
+      expect(await moveChanges(repository.root, "unstaged", ["new"], options)).toEqual({
+        outcome: "moved",
+      })
+      expect(await readSides()).toEqual({ unstaged: ["other"], staged: ["new"] })
+    })
+
+    test("stages both paths of a rename that git lists itself after `git add -N`", async () => {
+      repository.git(["add", "--intent-to-add", "new"])
+      expect((await readSides()).unstaged).toEqual(["dir/old → new", "other"])
+      expect(await moveChanges(repository.root, "unstaged", ["new"])).toEqual({ outcome: "moved" })
+      expect(await readSides()).toEqual({ unstaged: ["other"], staged: ["dir/old → new"] })
+    })
   })
 
   test("refuses to stage a file whose directory the index holds as a file", async () => {

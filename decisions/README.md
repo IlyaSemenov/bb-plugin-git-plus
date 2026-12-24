@@ -25,6 +25,7 @@
 ## Staging
 
 - [Moving changes with single git commands](staging/single-git-commands.md): `git update-index` on the literal paths to stage and `git reset` to unstage, as a terminal would, rather than a locked copy of the index.
+- [Showing a file moved in the working tree as renamed](staging/unstaged-renames.md): pairs that git finds in a temporary copy of the index, with a button in the Unstaged header to turn them off, rather than a deleted and an untracked file, or `git add --intent-to-add` in the repository's own index.
 
 ## Sync
 

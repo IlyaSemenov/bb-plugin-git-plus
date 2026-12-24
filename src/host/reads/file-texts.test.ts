@@ -126,6 +126,26 @@ describe("readFileTexts", () => {
     })
   })
 
+  test("reads the index and the working tree of an unstaged rename", async () => {
+    const before = toText("one", "two")
+    const after = toText("one", "three")
+    commit({ "old.txt": before })
+    repository.removePath("old.txt")
+    repository.write("new.txt", after)
+    expect(
+      await readFileTexts(repository.root, "unstaged", {
+        path: "new.txt",
+        origPath: "old.txt",
+        kind: "renamed",
+      }),
+    ).toMatchObject({
+      texts: {
+        old: { path: "old.txt", content: before },
+        new: { path: "new.txt", content: after },
+      },
+    })
+  })
+
   test("has the revision of the file's patch until the file changes", async () => {
     commit({ "a.txt": toText("one", "two") })
     repository.write("a.txt", toText("one", "three"))

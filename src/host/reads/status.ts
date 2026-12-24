@@ -6,6 +6,13 @@ import { GitOutputTooLargeError, runGitBuffer } from "../git"
 
 import { toChange } from "./change-codes"
 import { type DecodedText, decodeNulSeparated } from "./nul-separated"
+import {
+  applyRenames,
+  dropLargeFiles,
+  findRenameTargets,
+  type IndexCopy,
+  withIntentToAdd,
+} from "./unstaged-renames"
 
 /** Splits `record` at its first `count` spaces: the fields before a path, which may contain spaces, and the path. */
 function splitRecord(record: string, count: number) {
@@ -119,29 +126,69 @@ export function parseStatus(records: readonly DecodedText[]): ParsedStatus {
 /** The most bytes of `git status` output to read: far more than a response carries, so that `limitStatus` can cut a long list. */
 const maxStatusOutputBytes = 64 * 1024 * 1024
 
+/** Runs `git status` with `args` in `root`, or with `copy` on a copy of its index, and parses its output. */
+async function runStatus(
+  root: string,
+  args: readonly string[],
+  { signal, copy }: { signal?: AbortSignal; copy?: IndexCopy } = {},
+) {
+  const output = await runGitBuffer(
+    root,
+    [...(copy?.args ?? []), "status", "--porcelain=v2", "-z", ...args],
+    { signal, env: copy?.env, maxOutputBytes: maxStatusOutputBytes },
+  )
+  return parseStatus(decodeNulSeparated(output))
+}
+
+/** Returns `status` with its deleted and untracked files paired into renames where git finds them similar, by the user's rename settings, as it does for staged files. */
+async function pairUnstagedRenames(root: string, status: ParsedStatus, signal?: AbortSignal) {
+  const targets = await dropLargeFiles(root, findRenameTargets(status.unstaged), signal)
+  if (targets.length === 0) return status
+  try {
+    const paired = await withIntentToAdd(
+      root,
+      targets,
+      copy => runStatus(root, ["--untracked-files=no"], { signal, copy }),
+      signal,
+    )
+    return applyRenames(
+      status,
+      paired.unstaged.flatMap(({ kind, path, origPath }) =>
+        kind === "renamed" && origPath !== undefined ? [{ path, origPath }] : [],
+      ),
+    )
+  } catch {
+    signal?.throwIfAborted()
+    // The status is right without the pairs too, such as when an untracked file vanished before git could mark it.
+    return status
+  }
+}
+
 /**
  * Reads the unstaged and staged changes of the repository at `root`, listing every untracked file, and with `withUpstream` how the branch differs from its upstream.
  *
+ * With `pairRenames`, a file moved in the working tree is one unstaged rename, although git lists it as a deleted and an untracked file.
  * It rejects when the status output exceeds {@link maxStatusOutputBytes}: a working tree with that many changes, such as hundreds of thousands of untracked files, is not supported.
  */
 export async function readStatus(
   root: string,
-  { signal, withUpstream = false }: { signal?: AbortSignal; withUpstream?: boolean } = {},
-) {
+  {
+    signal,
+    withUpstream = false,
+    pairRenames = false,
+  }: { signal?: AbortSignal; withUpstream?: boolean; pairRenames?: boolean } = {},
+): Promise<ParsedStatus> {
   try {
-    const output = await runGitBuffer(
+    const status = await runStatus(
       root,
       [
-        "status",
-        "--porcelain=v2",
-        "-z",
         "--untracked-files=all",
         // Only on request: counting the commits of far apart branches walks their history.
         ...(withUpstream ? ["--branch"] : []),
       ],
-      { signal, maxOutputBytes: maxStatusOutputBytes },
+      { signal },
     )
-    return parseStatus(decodeNulSeparated(output))
+    return pairRenames ? await pairUnstagedRenames(root, status, signal) : status
   } catch (error) {
     if (error instanceof GitOutputTooLargeError) {
       throw new Error("The working tree has too many changes to list.", { cause: error })

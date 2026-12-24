@@ -17,12 +17,31 @@ import {
 } from "../change-tree/tree"
 import type { Layout } from "../layout/layout"
 import { ListPair } from "../layout/list-pair"
-import { defaultUnstagedShare } from "../preferences"
+import { defaultUnstagedShare, pairRenamesKey } from "../preferences"
+import { ToggleButton } from "../toggle-button"
+
+import { findShownRenames } from "./shown-renames"
 
 const initialStates: Record<Side, TreeState> = {
   unstaged: initialTreeState,
   staged: initialTreeState,
 }
+
+/** A glyph of a file with an arrow into it, for the toggle of renames; an arrow alone beside Staged would read as staging. */
+const renamesGlyph = (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={2}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className="size-3.5"
+    aria-hidden
+  >
+    <path d="m10 18 3-3-3-3M14 2v4a2 2 0 0 0 2 2h4M4 11V4a2 2 0 0 1 2-2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h7" />
+  </svg>
+)
 
 /** Both tree states and the active side by review, retained across remounts in this session. */
 const selections = new Map<string, { activeSide: Side; states: Record<Side, TreeState> }>()
@@ -34,6 +53,8 @@ export function useSieve({
   layout,
   unstagedShare,
   changes,
+  isPairingShown,
+  onTogglePairing,
   placeholder,
   opener,
   onCopy,
@@ -43,6 +64,9 @@ export function useSieve({
   layout: Layout
   unstagedShare: number
   changes: WorkingTreeChanges | null
+  /** Whether `changes` show files moved in the working tree as renamed. */
+  isPairingShown: boolean
+  onTogglePairing(): void
   placeholder: ReactNode
   opener: FileOpener
   onCopy(paths: readonly string[]): void
@@ -82,6 +106,10 @@ export function useSieve({
     })
   }, [unstagedRows, stagedRows])
 
+  /** The renames that a request for `paths` on `side` names, which only the unstaged side takes. */
+  const toShownRenames = (side: Side, paths: readonly string[] | "all") =>
+    side === "unstaged" ? findShownRenames(changes?.unstaged ?? [], paths) : []
+
   // Moves the changes on `side` at `paths`, or all of them, to the other list, and shows why when git refuses.
   const moveChanges = (side: Side, paths: readonly string[] | "all") => {
     const fallbackMessage = side === "unstaged" ? "Could not stage" : "Could not unstage"
@@ -93,16 +121,22 @@ export function useSieve({
       return
     }
     move
-      .mutate({ environmentId, side, paths: paths === "all" ? paths : [...paths] })
+      .mutate({
+        environmentId,
+        side,
+        paths: paths === "all" ? paths : [...paths],
+        renames: toShownRenames(side, paths),
+      })
       .then(result => {
         if (result.outcome !== "moved") throw new Error(result.message)
       })
       .catch((error: unknown) => experimental_showErrorToast({ error, fallbackMessage }))
   }
-  const renderList = (side: Side, title: string) => (
+  const renderList = (side: Side, title: string, headerAction?: ReactNode) => (
     <ChangeList
       title={title}
       count={changes === null ? null : changes[side].length}
+      headerAction={headerAction}
       rows={rows[side]}
       placeholder={placeholder}
       state={states[side]}
@@ -130,13 +164,26 @@ export function useSieve({
         preference="unstagedShare"
         defaultShare={defaultUnstagedShare}
         label="Resize the Unstaged and Staged lists"
-        first={renderList("unstaged", "Unstaged")}
+        first={renderList(
+          "unstaged",
+          "Unstaged",
+          <ToggleButton
+            label="Show moved files as renamed"
+            shortcut={pairRenamesKey.toUpperCase()}
+            icon={renamesGlyph}
+            isPressed={isPairingShown}
+            onClick={onTogglePairing}
+          />,
+        )}
         second={renderList("staged", "Staged")}
       />
     ),
     activeListRef: listRefs[activeSide],
     activeSide,
     // A commit form does not need the paths of a potentially large selection.
-    getSelectedPaths: () => toSelectedPaths(rows[activeSide], states[activeSide]),
+    getSelection: () => {
+      const paths = toSelectedPaths(rows[activeSide], states[activeSide])
+      return { paths, renames: toShownRenames(activeSide, paths) }
+    },
   }
 }

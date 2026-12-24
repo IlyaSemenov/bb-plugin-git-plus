@@ -48,7 +48,7 @@ describe("createGitHandlers", () => {
       truncated: false,
     }))
     const handlers = createHandlers(call as never)
-    expect(await handlers.status({ environmentId: "remote" }, context)).toEqual({
+    expect(await handlers.status({ environmentId: "remote", pairRenames: true }, context)).toEqual({
       outcome: "available",
       workspacePrefix: "",
       stagedCount: 0,
@@ -58,7 +58,7 @@ describe("createGitHandlers", () => {
     })
     expect(call).toHaveBeenCalledWith(
       "status",
-      { cwd: "/home/user/remote" },
+      { cwd: "/home/user/remote", pairRenames: true },
       { hostId: "host_remote", signal: context.experimental_signal },
     )
   })
@@ -85,10 +85,13 @@ describe("createGitHandlers", () => {
   test("reads diffs on the environment's host and directory", async () => {
     const call = vi.fn(async () => ({ outcome: "available" as const, files: [], truncated: false }))
     const handlers = createHandlers(call as never)
-    await handlers.diff({ environmentId: "local", side: "staged", paths: ["src"] }, context)
+    await handlers.diff(
+      { environmentId: "local", side: "staged", paths: ["src"], renames: [] },
+      context,
+    )
     expect(call).toHaveBeenCalledWith(
       "diff",
-      { cwd: "/Users/user/local", side: "staged", paths: ["src"] },
+      { cwd: "/Users/user/local", side: "staged", paths: ["src"], renames: [] },
       { hostId: "host_local", signal: context.experimental_signal },
     )
   })
@@ -112,11 +115,14 @@ describe("createGitHandlers", () => {
     const invalidate = vi.fn()
     const handlers = createHandlers(call as never, invalidate)
     expect(
-      await handlers.move({ environmentId: "remote", side: "unstaged", paths: ["a"] }, context),
+      await handlers.move(
+        { environmentId: "remote", side: "unstaged", paths: ["a"], renames: [] },
+        context,
+      ),
     ).toEqual({ outcome: "moved" })
     expect(call).toHaveBeenCalledWith(
       "move",
-      { cwd: "/home/user/remote", side: "unstaged", paths: ["a"] },
+      { cwd: "/home/user/remote", side: "unstaged", paths: ["a"], renames: [] },
       { hostId: "host_remote", signal: context.experimental_signal },
     )
     expect(invalidate).toHaveBeenCalledWith([toChangesTag("remote")])
@@ -127,7 +133,10 @@ describe("createGitHandlers", () => {
     const invalidate = vi.fn()
     const handlers = createHandlers((async () => failed) as never, invalidate)
     expect(
-      await handlers.move({ environmentId: "local", side: "staged", paths: ["a"] }, context),
+      await handlers.move(
+        { environmentId: "local", side: "staged", paths: ["a"], renames: [] },
+        context,
+      ),
     ).toEqual(failed)
     expect(invalidate).not.toHaveBeenCalled()
   })
@@ -280,13 +289,15 @@ describe("createGitHandlers", () => {
     const call = vi.fn()
     const handlers = createHandlers(call as never)
     const notApplicable = { outcome: "not_applicable", message }
-    expect(await handlers.status({ environmentId }, context)).toEqual(notApplicable)
-    expect(await handlers.diff({ environmentId, side: "unstaged", paths: ["a"] }, context)).toEqual(
+    expect(await handlers.status({ environmentId, pairRenames: true }, context)).toEqual(
       notApplicable,
     )
-    expect(await handlers.move({ environmentId, side: "unstaged", paths: ["a"] }, context)).toEqual(
-      notApplicable,
-    )
+    expect(
+      await handlers.diff({ environmentId, side: "unstaged", paths: ["a"], renames: [] }, context),
+    ).toEqual(notApplicable)
+    expect(
+      await handlers.move({ environmentId, side: "unstaged", paths: ["a"], renames: [] }, context),
+    ).toEqual(notApplicable)
     expect(await handlers.lastCommit({ environmentId }, context)).toEqual(notApplicable)
     expect(
       await handlers.commit({ environmentId, message: "Add a", amendOf: null }, context),
@@ -299,11 +310,16 @@ describe("createGitHandlers", () => {
 
   test("reports a workspace that the host finds outside a repository as not applicable", async () => {
     const handlers = createHandlers((async () => ({ outcome: "not_git_repo" })) as never)
-    expect(await handlers.status({ environmentId: "local" }, context)).toMatchObject({
+    expect(
+      await handlers.status({ environmentId: "local", pairRenames: true }, context),
+    ).toMatchObject({
       outcome: "not_applicable",
     })
     expect(
-      await handlers.diff({ environmentId: "local", side: "unstaged", paths: ["a"] }, context),
+      await handlers.diff(
+        { environmentId: "local", side: "unstaged", paths: ["a"], renames: [] },
+        context,
+      ),
     ).toMatchObject({
       outcome: "not_applicable",
     })
@@ -312,8 +328,8 @@ describe("createGitHandlers", () => {
   test("rejects with the host's failure", async () => {
     const handlers = createHandlers((async () =>
       Promise.reject(new Error("host_remote is offline"))) as never)
-    await expect(handlers.status({ environmentId: "remote" }, context)).rejects.toThrow(
-      "host_remote is offline",
-    )
+    await expect(
+      handlers.status({ environmentId: "remote", pairRenames: true }, context),
+    ).rejects.toThrow("host_remote is offline")
   })
 })

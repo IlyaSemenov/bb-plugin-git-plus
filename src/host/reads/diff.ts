@@ -3,7 +3,7 @@
 import type { Change, Diffs, FileDiff, Side } from "../../contracts/changes"
 import { GitError, GitOutputTooLargeError, runGit, streamGit } from "../git"
 
-import { createRenamePicker } from "./rename-patch"
+import { createRenamePicker, toExactRenamePatch } from "./rename-patch"
 
 /** The most bytes of JSON that the files of one diff response take; the host RPC carries at most 8 MiB of JSON. */
 export const maxDiffJsonBytes = 4 * 1024 * 1024
@@ -59,6 +59,15 @@ function toPathspecs(change: Change) {
     : [literal(change.path), `:(top,literal,exclude)${change.path}/`]
 }
 
+/**
+ * The operands of `git diff` that compare the two files of an unstaged rename: the original in the index and the new one in the working tree.
+ *
+ * Naming both files avoids another search for renames.
+ */
+function toUnstagedRenameOperands({ origPath, path }: { origPath: string; path: string }) {
+  return [`:0:${origPath}`, "--", `:(top,literal)${path}`]
+}
+
 /** How much of a file its diff shows: its changes with the usual lines around them, or the whole file. */
 type DiffExtent = "changes" | "whole"
 
@@ -94,9 +103,10 @@ function toDiffArgs(comparison: Comparison, change: Change, extent: DiffExtent) 
     // Overrides `diff.context` so `findPossibleTailAfter` knows how many lines git tried to include.
     // For the whole file, requests more lines than fit in the budget, since each takes at least a byte.
     `--unified=${extent === "whole" ? maxDiffJsonBytes : contextLines}`,
-    "--",
-    // A copy's own diff is its addition: with its source in the pathspec, git would also print the source's unrelated changes.
-    ...toPathspecs(change),
+    ...(comparison === "unstaged" && isRename(change)
+      ? toUnstagedRenameOperands(change)
+      : // A copy's own diff is its addition: with its source in the pathspec, git would also print the source's unrelated changes.
+        ["--", ...toPathspecs(change)]),
   ]
 }
 
@@ -118,7 +128,7 @@ export async function readFileDiff(
     }
   }
   try {
-    if (isRename(change)) {
+    if (isRename(change) && comparison !== "unstaged") {
       const picker = createRenamePicker(change.origPath, path, maxDiffJsonBytes)
       await streamGit(root, args, chunk => picker.push(chunk), { signal })
       const pick = picker.end()
@@ -139,6 +149,10 @@ export async function readFileDiff(
     // A readable untracked file differs from /dev/null, so its diff is never empty, even for an empty file.
     if (change.kind === "untracked" && patch === "") {
       return { outcome: "error", ...change, message: "The untracked file could not be read." }
+    }
+    // git prints nothing for two named files with the same content.
+    if (isRename(change) && patch === "") {
+      return toPatchDiff(change, toExactRenamePatch(change.origPath, path), extent)
     }
     return toPatchDiff(change, patch, extent)
   } catch (error) {

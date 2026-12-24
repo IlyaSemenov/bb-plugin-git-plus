@@ -40,6 +40,8 @@ const preferencesSchema = z.object({
   /** Whether the diff shows its sides side by side rather than inline. */
   split: z.boolean().catch(false),
   lineNumbers: z.boolean().catch(true),
+  /** Whether Unstaged shows a file moved in the working tree as renamed rather than as a deleted and an untracked one. */
+  pairRenames: z.boolean().catch(true),
   /** The share of the lists in the height that the tall layout leaves after the bar. */
   listsShare: toShareSchema(defaultListsShare),
   /** The share of the Unstaged list among the lists: of their width in the tall layout, of their height in the wide one. */
@@ -71,6 +73,9 @@ export const diffViewKeys: Readonly<Record<DiffViewOption, string>> = {
   split: "u",
   lineNumbers: "n",
 }
+
+/** The key of the tab that toggles `pairRenames`, in lower case. */
+export const pairRenamesKey = "r"
 
 /** A change of the font size of the diff. */
 export type DiffZoom = "smaller" | "larger" | "reset"
@@ -189,4 +194,9 @@ export function zoomDiff(zoom: DiffZoom) {
 /** Turns the diff view option `option` on or off. */
 export function toggleDiffView(option: DiffViewOption) {
   updatePreferences({ [option]: !getPreferences()[option] })
+}
+
+/** Turns the pairing of files moved in the working tree on or off. */
+export function togglePairRenames() {
+  updatePreferences({ pairRenames: !getPreferences().pairRenames })
 }

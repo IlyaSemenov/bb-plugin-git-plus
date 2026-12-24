@@ -4,11 +4,11 @@ import { join } from "node:path"
 
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest"
 
-import type { Change } from "../../contracts/changes"
+import type { Change, RenamePair } from "../../contracts/changes"
 import { createTestRepository, type TestRepository } from "../testing"
 
 import { maxDiffFiles, maxDiffJsonBytes } from "./diff"
-import { limitStatus, readDiffsOutcome, readStatusOutcome } from "./outcomes"
+import { limitStatus, readDiffsOutcome, readFileTextsOutcome, readStatusOutcome } from "./outcomes"
 import { readStatus } from "./status"
 import { findUnopenableFiles } from "./working-files"
 
@@ -141,8 +141,9 @@ describe("git reads", () => {
       side: "unstaged" | "staged",
       paths: string[],
       root = repository.root,
+      renames: RenamePair[] = [],
     ) {
-      const result = await readDiffsOutcome(root, side, paths)
+      const result = await readDiffsOutcome(root, side, paths, { renames })
       if (result.outcome !== "available") throw new Error(`Expected diffs, got ${result.outcome}`)
       return result.files.map(file =>
         file.outcome === "patch" ? { path: file.path, patch: file.patch } : file,
@@ -310,6 +311,93 @@ describe("git reads", () => {
             ),
           },
         ])
+      })
+    })
+
+    describe("unstaged renames", () => {
+      const text = "moved\n".repeat(10)
+
+      /** Commits `p`, applies `change` to the working tree, and reads the unstaged patches at `path`. */
+      async function readRename(change: (repository: TestRepository) => void, path: string) {
+        const renamed = createTestRepository()
+        try {
+          renamed.write("p", text)
+          renamed.git(["add", "."])
+          renamed.git(["commit", "--quiet", "-m", "initial"])
+          change(renamed)
+          return await readPatches("unstaged", [path], renamed.root, [{ path, origPath: "p" }])
+        } finally {
+          renamed.remove()
+        }
+      }
+
+      test("shows only the edits of a moved file", async () => {
+        const files = await readRename(renamed => {
+          renamed.removePath("p")
+          renamed.write("[new]", `${text}edited\n`)
+        }, "[new]")
+        expect(files).toEqual([
+          {
+            path: "[new]",
+            patch: expect.stringContaining("--- a/p\n+++ b/[new]\n@@ -8,3 +8,4 @@"),
+          },
+        ])
+        expect(files[0]).toMatchObject({ patch: expect.stringMatching(/ moved\n\+edited\n$/) })
+      })
+
+      test("shows a file moved without edits as git shows a staged one", async () => {
+        const files = await readRename(renamed => {
+          renamed.removePath("p")
+          renamed.write("new", text)
+        }, "new")
+        expect(files).toEqual([
+          {
+            path: "new",
+            patch: "diff --git a/p b/new\nsimilarity index 100%\nrename from p\nrename to new\n",
+          },
+        ])
+      })
+
+      test("shows the new path alone as a whole file unless the user sees a rename", async () => {
+        const renamed = createTestRepository()
+        try {
+          renamed.write("p", text)
+          renamed.git(["add", "."])
+          renamed.git(["commit", "--quiet", "-m", "initial"])
+          renamed.removePath("p")
+          renamed.write("new", text)
+          expect(await readPatches("unstaged", ["new"], renamed.root)).toEqual([
+            { path: "new", patch: expect.stringContaining("new file mode") },
+          ])
+        } finally {
+          renamed.remove()
+        }
+      })
+
+      test("shows and expands a rename that git lists itself after `git add -N`", async () => {
+        const renamed = createTestRepository()
+        try {
+          renamed.write("p", text)
+          renamed.git(["add", "."])
+          renamed.git(["commit", "--quiet", "-m", "initial"])
+          renamed.removePath("p")
+          renamed.write("new", `${text}edited\n`)
+          renamed.git(["add", "--intent-to-add", "new"])
+          const status = await readStatusOutcome(renamed.root)
+          expect(status).toMatchObject({
+            unstaged: [{ path: "new", origPath: "p", kind: "renamed" }],
+          })
+          expect(await readPatches("unstaged", ["new"], renamed.root)).toEqual([
+            { path: "new", patch: expect.stringContaining("+edited\n") },
+          ])
+          expect(
+            await readFileTextsOutcome(renamed.root, "unstaged", "new", { origPath: "p" }),
+          ).toMatchObject({
+            texts: { old: { path: "p", content: text }, new: { content: `${text}edited\n` } },
+          })
+        } finally {
+          renamed.remove()
+        }
       })
     })
 

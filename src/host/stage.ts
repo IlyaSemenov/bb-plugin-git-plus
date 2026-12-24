@@ -1,10 +1,11 @@
 // Stages and unstages the changes that a selection names, as single git commands, like `git add` and `git reset` in a terminal.
 
-import type { Change, Side } from "../contracts/changes"
+import type { Change, RenamePair, Side } from "../contracts/changes"
 
 import { findRepositoryRoot, GitError, runGit } from "./git"
 import { selectChanges } from "./reads/selection"
 import { readStatus } from "./reads/status"
+import { applyRenames } from "./reads/unstaged-renames"
 
 /** The paths passed to git for `change`, including both paths of a rename. */
 function toIndexPaths(change: Change) {
@@ -26,6 +27,7 @@ function toFailure(message: string) {
 /**
  * Moves the changes on `side` at `paths`, or all of them for `"all"`, of the repository that contains `cwd` to the other side: stages unstaged changes, or unstages staged ones.
  *
+ * The unstaged side pairs its files by `renames`, those that the user sees, so that a selected file brings along no deletion that its row does not show.
  * It selects the changes from the status that it reads first and moves their paths with one git command, which takes the index lock as the same command in a terminal does.
  * It fails without a change to the index when it cannot move every selected change, such as a nested repository or a change whose name is not UTF-8.
  */
@@ -33,11 +35,11 @@ export async function moveChanges(
   cwd: string,
   side: Side,
   paths: readonly string[] | "all",
-  signal?: AbortSignal,
+  { renames = [], signal }: { renames?: readonly RenamePair[]; signal?: AbortSignal } = {},
 ) {
   const root = await findRepositoryRoot(cwd, signal)
   if (root === null) return { outcome: "not_git_repo" as const }
-  const status = await readStatus(root, { signal })
+  const status = applyRenames(await readStatus(root, { signal }), renames)
   const { changes, incomplete } = selectChanges(status, side, paths)
   if (incomplete) {
     return toFailure(

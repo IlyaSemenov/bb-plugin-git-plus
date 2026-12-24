@@ -5,8 +5,7 @@ import { join, sep } from "node:path"
 
 import { toWorkspacePath } from "../../contracts/changes"
 
-/** The most file checks in flight at once, so that a large status does not flood a slow or network file system. */
-const maxConcurrentChecks = 16
+import { findFailingPaths } from "./file-checks"
 
 /** Whether the real path `path` lies in the real directory `directory` or is it. */
 function isInside(path: string, directory: string) {
@@ -46,17 +45,7 @@ export async function findUnopenableFiles(
       return false
     }
   }
-  const checkQueued = async () => {
-    for (let path = queue.pop(); path !== undefined; path = queue.pop()) {
-      signal?.throwIfAborted()
-      if (!(await isOpenable(path))) unopenable.add(path)
-    }
-  }
-  await Promise.all(
-    Array.from({ length: Math.min(maxConcurrentChecks, queue.length) }, checkQueued),
-  )
-  // A check in flight when the signal aborts still completes.
-  signal?.throwIfAborted()
+  for (const path of await findFailingPaths(queue, isOpenable, signal)) unopenable.add(path)
   return unopenable
 }
 

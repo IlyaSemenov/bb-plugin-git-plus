@@ -45,12 +45,12 @@ export function createGitHandlers(
   // The stops of the running sync commands by run id: the frontend's call takes no signal of its own, so Cancel reaches them through `cancelSync`.
   const syncStops = new Map<string, AbortController>()
   return {
-    status: async ({ environmentId }, { experimental_signal: signal }) => {
+    status: async ({ environmentId, pairRenames }, { experimental_signal: signal }) => {
       const workspace = await resolveWorkspace(sdk, environmentId, signal)
       if (workspace.outcome !== "available") return workspace
       const status = await host.call(
         "status",
-        { cwd: workspace.cwd },
+        { cwd: workspace.cwd, pairRenames },
         { hostId: workspace.hostId, signal },
       )
       return status.outcome === "not_git_repo" ? notGitRepo : status
@@ -95,12 +95,12 @@ export function createGitHandlers(
       )
       return result.outcome === "not_git_repo" ? notGitRepo : result
     },
-    move: async ({ environmentId, side, paths }, { experimental_signal: signal }) => {
+    move: async ({ environmentId, ...selection }, { experimental_signal: signal }) => {
       const workspace = await resolveWorkspace(sdk, environmentId, signal)
       if (workspace.outcome !== "available") return workspace
       const moved = await host.call(
         "move",
-        { cwd: workspace.cwd, side, paths },
+        { cwd: workspace.cwd, ...selection },
         { hostId: workspace.hostId, signal },
       )
       // bb reports the change of the index too, but later; the lists follow the key press at once.

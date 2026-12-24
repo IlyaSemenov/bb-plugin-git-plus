@@ -12,6 +12,7 @@ import {
   fileTextsResultSchema,
   moveFailedSchema,
   pathSelectionSchema,
+  shownRenamesSchema,
   sideSchema,
   stagedCountSchema,
   workingTreeChangesSchema,
@@ -41,8 +42,9 @@ export function toChangesTag(environmentId: string) {
 
 /** The RPC contract of the server entry. */
 export const serverContract = defineRpcContract({
+  /** Reads the changes, with `pairRenames` showing files moved in the working tree as renamed. */
   status: {
-    input: z.object({ environmentId: environmentIdSchema }),
+    input: z.object({ environmentId: environmentIdSchema, pairRenames: z.boolean() }),
     output: z.discriminatedUnion("outcome", [
       workingTreeChangesSchema.extend({
         outcome: z.literal("available"),
@@ -79,10 +81,19 @@ export const serverContract = defineRpcContract({
     ]),
     tags: input => ("sha" in input ? [] : [toChangesTag(input.environmentId)]),
   },
-  /** Reads the whole text of both sides of the changed file at `path`, so that its diff can expand its unmodified lines. */
+  /**
+   * Reads the whole text of both sides of the changed file at `path`, so that its diff can expand its unmodified lines.
+   *
+   * `origPath` is the path that the file was renamed or copied from.
+   * Only a rename that Unstaged pairs needs it: git reports the original path of any other change itself.
+   */
   fileTexts: {
     input: diffComparisonSchema.and(
-      z.object({ environmentId: environmentIdSchema, path: changeSchema.shape.path }),
+      z.object({
+        environmentId: environmentIdSchema,
+        path: changeSchema.shape.path,
+        origPath: changeSchema.shape.origPath,
+      }),
     ),
     output: z.union([fileTextsResultSchema, notApplicableSchema]),
     tags: input => ("sha" in input ? [] : [toChangesTag(input.environmentId)]),
@@ -93,6 +104,7 @@ export const serverContract = defineRpcContract({
       environmentId: environmentIdSchema,
       side: sideSchema,
       paths: pathSelectionSchema,
+      renames: shownRenamesSchema,
     }),
     output: z.discriminatedUnion("outcome", [
       moveFailedSchema,

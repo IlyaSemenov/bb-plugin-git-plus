@@ -1,6 +1,6 @@
 # Keeping the view preferences in the browser
 
-Git Plus keeps the sizes of the lists and the diff, the widths of the lists, the toggles of the diff view, and the size of the diff's text in the local storage of the browser or the bb app, each under its own key, which every Git tab shares.
+Git Plus keeps the sizes of the panes and of the diff's text, the toggles of the diff view, and whether Unstaged pairs moved files in the local storage of the browser or the bb app, each under its own key, which every Git tab shares.
 
 ## Chosen design
 

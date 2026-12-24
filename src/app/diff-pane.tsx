@@ -345,6 +345,7 @@ function HighlightedPatch({ source, file, view }: PatchProps) {
     environmentId: source.environmentId,
     comparison: source.comparison,
     path: file.path,
+    origPath: file.origPath,
     patch: file.patch,
   })
   const { possibleTailAfter } = file

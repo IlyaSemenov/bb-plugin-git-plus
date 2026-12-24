@@ -1,9 +1,15 @@
-// What keys do anywhere in the Git Plus app: those of the diff view, the layout, the diff's scroll, the commit panel and the log, rather than of the active list.
+// What keys do anywhere in the Git Plus app: those of the diff view, the pairing of moved files, the layout, the diff's scroll, the commit panel and the log, rather than of the active list.
 
 import { experimental_matchesShortcutKey } from "@get-bb/plugin-sdk/app"
 
 import { layoutKey } from "./layout/layout"
-import { diffViewKeys, type DiffViewOption, type DiffZoom, diffZoomKeys } from "./preferences"
+import {
+  diffViewKeys,
+  type DiffViewOption,
+  type DiffZoom,
+  diffZoomKeys,
+  pairRenamesKey,
+} from "./preferences"
 import type { View } from "./view"
 
 /** A key press, with the fields that tell the app's shortcuts apart. */
@@ -34,6 +40,7 @@ export function isCommandKeyPress(press: AppKeyPress, key: string, isApple: bool
 export type AppKeyAction =
   | { kind: "toggleDiffOption"; option: DiffViewOption }
   | { kind: "zoom"; zoom: DiffZoom }
+  | { kind: "togglePairRenames" }
   | { kind: "layout" }
   | { kind: "leave" }
   | { kind: "scroll"; direction: 1 | -1 }
@@ -54,9 +61,9 @@ const zoomsByKey: Readonly<Record<string, DiffZoom>> = Object.fromEntries(
 /**
  * Returns what `press` does in the app, or null for a press that the app leaves alone, such as a key of the lists or a held toggle.
  *
- * ⌘Enter or Ctrl+Enter opens the commit panel, L toggles history, W, U, and N toggle the diff view, F switches the layout, -, = or +, and 0 zoom the diff, and Space, Shift+Space, Page Down, and Page Up scroll it.
+ * ⌘Enter or Ctrl+Enter opens the commit panel, L toggles history, W, U, and N toggle the diff view, R pairs moved files in Unstaged, F switches the layout, -, = or +, and 0 zoom the diff, and Space, Shift+Space, Page Down, and Page Up scroll it.
  * Esc leaves Changes for the thread's composer, and returns to Changes from Log and Commit.
- * In Log, ⌘C or Ctrl+C copies the selected commit hash, unless Files has handled the press.
+ * In Log, ⌘C or Ctrl+C copies the selected commit hash, unless Files has handled the press, and R does nothing, since Unstaged is hidden.
  * A held toggle acts once, while a held zoom or scroll repeats, as in editors.
  */
 export function toAppKeyAction(
@@ -80,6 +87,9 @@ export function toAppKeyAction(
     experimental_matchesShortcutKey(press, diffViewKeys[option]),
   )
   if (option !== undefined) return press.repeat ? null : { kind: "toggleDiffOption", option }
+  if (view !== "log" && experimental_matchesShortcutKey(press, pairRenamesKey)) {
+    return press.repeat ? null : { kind: "togglePairRenames" }
+  }
   if (experimental_matchesShortcutKey(press, logKey)) {
     return press.repeat ? null : { kind: "selectView", view: view === "log" ? "changes" : "log" }
   }

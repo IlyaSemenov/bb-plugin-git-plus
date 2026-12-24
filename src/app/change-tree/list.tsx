@@ -51,6 +51,8 @@ interface ChangeListProps {
   title: string
   /** The number of changes, or null while they are not loaded. */
   count: number | null
+  /** A control of the list at the end of its header. */
+  headerAction?: ReactNode
   /** The visible rows of the tree. */
   rows: readonly TreeRow[]
   /** What the list says when it has no rows. */
@@ -79,6 +81,7 @@ interface ChangeListProps {
 export function ChangeList({
   title,
   count,
+  headerAction,
   rows,
   placeholder,
   state,
@@ -204,6 +207,7 @@ export function ChangeList({
             {count}
           </span>
         )}
+        {headerAction !== undefined && <div className="ml-auto shrink-0">{headerAction}</div>}
       </header>
       <div
         ref={listRef}

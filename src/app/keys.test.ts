@@ -65,6 +65,7 @@ describe("toAppKeyAction", () => {
       press({ key: "ц", code: "KeyW" }),
       { kind: "toggleDiffOption", option: "wrap" },
     ],
+    ["R", press({ key: "r", code: "KeyR" }), { kind: "togglePairRenames" }],
     ["F", press({ key: "f", code: "KeyF" }), { kind: "layout" }],
     ["-", press({ key: "-", code: "Minus" }), { kind: "zoom", zoom: "smaller" }],
     ["=", press({ key: "=", code: "Equal" }), { kind: "zoom", zoom: "larger" }],
@@ -105,10 +106,15 @@ describe("toAppKeyAction", () => {
     expect(toAppKeyAction(keyPress, "commit", isApple)).toBeNull()
   })
 
+  test("leaves R in Log, which hides Unstaged", () => {
+    expect(toAppKeyAction(press({ key: "r", code: "KeyR" }), "log", true)).toBeNull()
+  })
+
   test.each([
     ["Enter, which the lists take", press({ key: "Enter", code: "Enter" })],
     ["⌘Alt+Enter", press({ key: "Enter", code: "Enter", metaKey: true, altKey: true })],
     ["⌘W", press({ key: "w", code: "KeyW", metaKey: true })],
+    ["⌘R", press({ key: "r", code: "KeyR", metaKey: true })],
     ["Alt+F, which may be bb's full screen", press({ key: "ƒ", code: "KeyF", altKey: true })],
     ["O, which the lists take", press({ key: "o", code: "KeyO" })],
   ])("leaves %s", (_, keyPress) => {
@@ -119,6 +125,7 @@ describe("toAppKeyAction", () => {
     ["⌘Enter", press({ key: "Enter", code: "Enter", metaKey: true, repeat: true })],
     ["L", press({ key: "l", code: "KeyL", repeat: true })],
     ["W", press({ key: "w", code: "KeyW", repeat: true })],
+    ["R", press({ key: "r", code: "KeyR", repeat: true })],
     ["F", press({ key: "f", code: "KeyF", repeat: true })],
   ])("acts once on a held %s", (_, keyPress) => {
     expect(toAppKeyAction(keyPress, "changes", true)).toBeNull()

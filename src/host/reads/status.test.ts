@@ -1,7 +1,13 @@
-import { describe, expect, test } from "vitest"
+import { chmodSync, existsSync, readdirSync, readFileSync, statSync } from "node:fs"
+import { join } from "node:path"
+
+import { afterEach, beforeEach, describe, expect, test } from "vitest"
+
+import { createTestRepository, type TestRepository } from "../testing"
 
 import { decodeNulSeparated } from "./nul-separated"
-import { parseStatus } from "./status"
+import { parseStatus, readStatus } from "./status"
+import { maxRenameTargetBytes } from "./unstaged-renames"
 
 /** Joins porcelain v2 records as `git status -z` prints them. */
 function toOutput(...records: (string | Buffer)[]) {
@@ -211,5 +217,140 @@ describe("parseStatus", () => {
 
   test("rejects an unknown record", () => {
     expect(() => parse("x what")).toThrow("Unknown git status record")
+  })
+})
+
+describe("readStatus", () => {
+  describe("files moved in the working tree", () => {
+    const text = Array.from({ length: 40 }, (_, index) => `line ${index}\n`).join("")
+    let repository: TestRepository
+
+    beforeEach(() => {
+      repository = createTestRepository()
+      repository.write("old.txt", text)
+      repository.git(["add", "."])
+      repository.git(["commit", "--quiet", "-m", "initial"])
+      repository.removePath("old.txt")
+    })
+
+    afterEach(() => {
+      repository.remove()
+    })
+
+    const readUnstaged = async (root = repository.root) =>
+      (await readStatus(root, { pairRenames: true })).unstaged
+
+    test("pairs a moved and edited file into a rename, and keeps the other changes", async () => {
+      repository.write("dir/[new] ü.txt", `${text}edited\n`)
+      repository.write("other.txt", "other\n")
+      expect(await readUnstaged()).toEqual([
+        { path: "dir/[new] ü.txt", origPath: "old.txt", kind: "renamed" },
+        { path: "other.txt", kind: "untracked" },
+      ])
+    })
+
+    test("pairs a file moved after its edit was staged, which stays staged", async () => {
+      repository.write("old.txt", `${text}staged\n`)
+      repository.git(["add", "."])
+      repository.removePath("old.txt")
+      repository.write("new.txt", `${text}staged\n`)
+      expect(await readStatus(repository.root, { pairRenames: true })).toMatchObject({
+        unstaged: [{ path: "new.txt", origPath: "old.txt", kind: "renamed" }],
+        staged: [{ path: "old.txt", kind: "modified" }],
+      })
+    })
+
+    test("pairs files beside an untracked nested repository", async () => {
+      repository.write("new.txt", text)
+      repository.git(["init", "--quiet", "nested"])
+      expect(await readUnstaged()).toEqual([
+        { path: "nested/", kind: "untracked" },
+        { path: "new.txt", origPath: "old.txt", kind: "renamed" },
+      ])
+    })
+
+    test("leaves files that are not similar apart", async () => {
+      repository.write("new.txt", "different\n")
+      expect(await readUnstaged()).toEqual([
+        { path: "old.txt", kind: "deleted" },
+        { path: "new.txt", kind: "untracked" },
+      ])
+    })
+
+    test("leaves files apart without `pairRenames`", async () => {
+      repository.write("new.txt", text)
+      expect((await readStatus(repository.root)).unstaged).toEqual([
+        { path: "old.txt", kind: "deleted" },
+        { path: "new.txt", kind: "untracked" },
+      ])
+    })
+
+    test("leaves files apart when the user's settings turn renames off", async () => {
+      repository.git(["config", "status.renames", "false"])
+      repository.write("new.txt", text)
+      expect(await readUnstaged()).toEqual([
+        { path: "old.txt", kind: "deleted" },
+        { path: "new.txt", kind: "untracked" },
+      ])
+    })
+
+    test("pairs files in a linked worktree, whose index lies outside it", async () => {
+      repository.git(["worktree", "add", "--quiet", "linked"])
+      repository.removePath("linked/old.txt")
+      repository.write("linked/new.txt", text)
+      expect(await readUnstaged(`${repository.root}/linked`)).toEqual([
+        { path: "new.txt", origPath: "old.txt", kind: "renamed" },
+      ])
+    })
+
+    test("does not pair a file too large to read on every search", async () => {
+      repository.write("new.txt", text)
+      repository.write("large.txt", "x".repeat(maxRenameTargetBytes + 1))
+      repository.write("dir/large.txt", "x".repeat(maxRenameTargetBytes + 1))
+      repository.git(["add", "dir"])
+      repository.git(["commit", "--quiet", "-m", "large"])
+      repository.removePath("dir")
+      expect(await readUnstaged()).toEqual([
+        { path: "dir/large.txt", kind: "deleted" },
+        { path: "large.txt", kind: "untracked" },
+        { path: "new.txt", origPath: "old.txt", kind: "renamed" },
+      ])
+    })
+
+    test("runs no post-index-change hook and no clean filter", async () => {
+      const marker = join(repository.root, ".git", "marker")
+      const command = `echo ran >> '${marker}'`
+      repository.write(".git/hooks/post-index-change", `#!/bin/sh\n${command}\n`)
+      chmodSync(join(repository.root, ".git/hooks/post-index-change"), 0o755)
+      repository.git(["config", "hook.mark.event", "post-index-change"])
+      repository.git(["config", "hook.mark.command", command])
+      repository.git(["config", "filter.mark.clean", `${command}; cat`])
+      repository.git(["config", "filter.mark.required", "true"])
+      repository.write(".git/info/attributes", "*.bin filter=mark\n")
+      repository.write("other.bin", "other\n")
+      repository.write("new.txt", text)
+      expect(await readUnstaged()).toEqual([
+        { path: "new.txt", origPath: "old.txt", kind: "renamed" },
+        { path: "other.bin", kind: "untracked" },
+      ])
+      expect(existsSync(marker)).toBe(false)
+    })
+
+    test("keeps the contents of git's files, with a split index too", async () => {
+      repository.git(["config", "core.splitIndex", "true"])
+      repository.git(["update-index", "--split-index"])
+      repository.write("new.txt", text)
+      const gitDirectory = join(repository.root, ".git")
+      const readGitFiles = () =>
+        readdirSync(gitDirectory, { recursive: true, encoding: "utf8" })
+          .sort()
+          .filter(path => statSync(join(gitDirectory, path)).isFile())
+          .map(path => [path, readFileSync(join(gitDirectory, path), "base64")])
+      const before = readGitFiles()
+      expect(await readUnstaged()).toEqual([
+        { path: "new.txt", origPath: "old.txt", kind: "renamed" },
+      ])
+      expect(readGitFiles()).toEqual(before)
+    })
   })
 })

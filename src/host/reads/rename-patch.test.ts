@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest"
 
-import { createRenamePicker, quoteGitPath } from "./rename-patch"
+import { createRenamePicker, quoteGitPath, toExactRenamePatch } from "./rename-patch"
 
 describe("quoteGitPath", () => {
   test("keeps a path without special characters, including spaces and non-ASCII letters", () => {
@@ -10,6 +10,12 @@ describe("quoteGitPath", () => {
   test("quotes a path with a quote, a backslash, or a control character", () => {
     expect(quoteGitPath('a"b\\c\td\x01')).toBe('"a\\"b\\\\c\\td\\001"')
   })
+})
+
+test("toExactRenamePatch writes the header of a rename, with quoted paths", () => {
+  expect(toExactRenamePatch("old name", "tab\there")).toBe(
+    'diff --git a/old name "b/tab\\there"\nsimilarity index 100%\nrename from old name\nrename to "tab\\there"\n',
+  )
 })
 
 describe("createRenamePicker", () => {

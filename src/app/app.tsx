@@ -21,7 +21,7 @@ import { TopBar } from "./layout/top-bar"
 import { useHistory } from "./log/use-history"
 import { NoChanges } from "./no-changes"
 import { useNoticeExpiry } from "./notice"
-import { toggleDiffView, usePreferences, zoomDiff } from "./preferences"
+import { toggleDiffView, togglePairRenames, usePreferences, zoomDiff } from "./preferences"
 import { isApple } from "./shortcuts"
 import { useSieve } from "./sieve/use-sieve"
 import { selectLogCommit, showView, useView, type View } from "./view"
@@ -64,12 +64,18 @@ export function App({
   /** Called on Esc anywhere in Changes. */
   onEscape(): void
 }) {
+  const preferences = usePreferences()
+  const { pairRenames } = preferences
   const status = experimental_useRpcQuery({
     contract: serverContract,
     method: "status",
-    input: { environmentId },
+    input: { environmentId, pairRenames },
     enabled: isVisible,
   })
+  // Keeps the previous lists and their selection while the new pairing mode loads.
+  const lastStatus = useRef<{ data: NonNullable<typeof status.data>; pairRenames: boolean }>(null)
+  if (status.data !== undefined) lastStatus.current = { data: status.data, pairRenames }
+  const statusData = lastStatus.current?.data
   const { layout, toggleLayout } = useLayout(reviewKey, fittingLayout)
   const lastCommit = experimental_useRpcQuery({
     contract: serverContract,
@@ -95,9 +101,12 @@ export function App({
   )
   const diffRef = useRef<HTMLDivElement>(null)
   const appRef = useRef<HTMLDivElement>(null)
-  const preferences = usePreferences()
+  /** Brings the focus into the app when it is elsewhere, for a button that does not take it. */
+  const focusApp = () => {
+    if (!appRef.current?.contains(document.activeElement)) focusAppRef.current?.()
+  }
 
-  const changes = status.data?.outcome === "available" ? status.data : null
+  const changes = statusData?.outcome === "available" ? statusData : null
   const opener = useFileOpener(environmentId, changes?.workspacePrefix ?? null)
   const copyPath = useCopyPath()
   const sieve = useSieve({
@@ -106,6 +115,12 @@ export function App({
     layout,
     unstagedShare: preferences.unstagedShare,
     changes,
+    // How the shown changes were read rather than the preference, which they follow once they load.
+    isPairingShown: lastStatus.current?.pairRenames ?? pairRenames,
+    onTogglePairing: () => {
+      focusApp()
+      togglePairRenames()
+    },
     placeholder:
       changes !== null ? <NoChanges /> : status.error === null ? "Loading…" : "Not available",
     opener,
@@ -148,7 +163,7 @@ export function App({
   const logSelection = log.sha === null ? null : { sha: log.sha, paths: log.paths }
   // The commit form shows no diff, which does not need the paths of a potentially large selection.
   const changesSelection =
-    view === "changes" ? { side: sieve.activeSide, paths: sieve.getSelectedPaths() } : null
+    view === "changes" ? { side: sieve.activeSide, ...sieve.getSelection() } : null
   const diffSelection = view === "log" ? logSelection : changesSelection
   const diffSelectionKey = diffSelection === null ? null : toDiffSelectionKey(diffSelection)
   // Starts the diff of other changes at its top, but not a refresh of the same ones.
@@ -156,8 +171,8 @@ export function App({
     diffRef.current?.scrollTo(0, 0)
   }, [view, diffSelectionKey])
 
-  if (status.data?.outcome === "not_applicable") {
-    return <p className="p-3 text-xs text-muted-foreground">{status.data.message}</p>
+  if (statusData?.outcome === "not_applicable") {
+    return <p className="p-3 text-xs text-muted-foreground">{statusData.message}</p>
   }
 
   const stagedCount = changes === null ? null : changes.stagedCount
@@ -197,6 +212,9 @@ export function App({
         break
       case "zoom":
         zoomDiff(action.zoom)
+        break
+      case "togglePairRenames":
+        togglePairRenames()
         break
       case "layout":
         toggleLayout()
@@ -248,9 +266,7 @@ export function App({
         preferences={preferences}
         listPane={view === "log" ? log.lists : sieve.lists}
         onToggleLayout={toggleLayout}
-        focusApp={() => {
-          if (!appRef.current?.contains(document.activeElement)) focusAppRef.current?.()
-        }}
+        focusApp={focusApp}
         commitTitle={isCommitOpen ? toCommitTitle(commitState.draft, stagedCount) : null}
         commitNotice={commitNotice?.text ?? null}
       >

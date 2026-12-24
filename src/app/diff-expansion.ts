@@ -71,12 +71,15 @@ export function useDiffExpansion({
   environmentId,
   comparison,
   path,
+  origPath,
   patch,
   enabled,
 }: {
   environmentId: string
   comparison: DiffComparison
   path: string
+  /** The path that the file was renamed or copied from. */
+  origPath: string | undefined
   patch: string
   /** Whether to read the texts: false while the tab is hidden. */
   enabled: boolean
@@ -88,7 +91,8 @@ export function useDiffExpansion({
   const { data, error, isFetching, refetch } = experimental_useRpcQuery({
     contract: serverContract,
     method: "fileTexts",
-    input: { environmentId, ...comparison, path },
+    // Without an undefined value, on which bb crashes the tab: an input must be JSON.
+    input: { environmentId, ...comparison, path, ...(origPath !== undefined && { origPath }) },
     enabled: enabled && isRequested,
   })
   // Ignores texts that the query keeps from before, until a click asks for them.

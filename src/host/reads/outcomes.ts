@@ -1,7 +1,7 @@
 // Serves the host contract: reads the status and diffs of the repository that contains a directory.
 
 import { sortByTreeOrder } from "../../contracts/change-order"
-import type { Side, WorkingTreeChanges } from "../../contracts/changes"
+import type { RenamePair, Side, WorkingTreeChanges } from "../../contracts/changes"
 import { findRepositoryRoot, runGit } from "../git"
 import { readPushTarget, readRemotes } from "../remotes"
 
@@ -10,6 +10,7 @@ import { readDiffs } from "./diff"
 import { readFileTexts } from "./file-texts"
 import { selectChanges } from "./selection"
 import { type ParsedStatus, readStatus } from "./status"
+import { applyRenames } from "./unstaged-renames"
 import { findUnopenableFiles, markUnopenableFiles } from "./working-files"
 
 /** The most bytes of JSON that the changes of one side take in a status response; the host RPC carries at most 8 MiB of JSON. */
@@ -40,11 +41,14 @@ async function readWorkspacePrefix(cwd: string, signal?: AbortSignal) {
 }
 
 /** Reads the unstaged and staged changes of the repository that contains `cwd`, its current branch and how it differs from its upstream, its remotes, and where `git push` pushes the branch. */
-export async function readStatusOutcome(cwd: string, signal?: AbortSignal) {
+export async function readStatusOutcome(
+  cwd: string,
+  { pairRenames = false, signal }: { pairRenames?: boolean; signal?: AbortSignal } = {},
+) {
   const root = await findRepositoryRoot(cwd, signal)
   if (root === null) return { outcome: "not_git_repo" as const }
   const workspacePrefix = await readWorkspacePrefix(cwd, signal)
-  const status = await readStatus(root, { signal, withUpstream: true })
+  const status = await readStatus(root, { signal, pairRenames, withUpstream: true })
   // Checks the working files of only the changes that fit the budget, then limits them again with their marks, which count against it.
   const unmarked = limitStatus(status)
   const unopenable = await findUnopenableFiles(
@@ -77,16 +81,17 @@ export async function readStatusOutcome(cwd: string, signal?: AbortSignal) {
  * Reads the diffs of the changes on `side` at `paths`, or of every change on it for `"all"`, of the repository that contains `cwd`.
  *
  * It selects the paths from the status of `side` that it reads first, so it diffs only changes that git lists, not ignored or unlisted files.
+ * The unstaged side pairs its files by `renames`, those that the user sees.
  */
 export async function readDiffsOutcome(
   cwd: string,
   side: Side,
   paths: readonly string[] | "all",
-  signal?: AbortSignal,
+  { renames = [], signal }: { renames?: readonly RenamePair[]; signal?: AbortSignal } = {},
 ) {
   const root = await findRepositoryRoot(cwd, signal)
   if (root === null) return { outcome: "not_git_repo" as const }
-  const status = await readStatus(root, { signal })
+  const status = applyRenames(await readStatus(root, { signal }), renames)
   const { changes, incomplete } = selectChanges(status, side, paths)
   // In the order of the lists rather than of the status, so that the limits leave out the last selected files in that order.
   const ordered = sortByTreeOrder(changes).map(({ change }) => change)
@@ -107,16 +112,23 @@ export async function readDiffsOutcome(
   }
 }
 
-/** Reads the whole text of both sides of the change on `side` at `path` of the repository that contains `cwd`. */
+/**
+ * Reads the whole text of both sides of the change on `side` at `path` of the repository that contains `cwd`.
+ *
+ * `origPath` pairs a deleted file with the untracked one at `path`; it has no effect on a change whose original path git reports itself.
+ */
 export async function readFileTextsOutcome(
   cwd: string,
   side: Side,
   path: string,
-  signal?: AbortSignal,
+  { origPath, signal }: { origPath?: string; signal?: AbortSignal } = {},
 ) {
   const root = await findRepositoryRoot(cwd, signal)
   if (root === null) return { outcome: "not_git_repo" as const }
-  const status = await readStatus(root, { signal })
+  const status = applyRenames(
+    await readStatus(root, { signal }),
+    origPath === undefined ? [] : [{ path, origPath }],
+  )
   const change = status[side].find(listed => listed.path === path)
   if (change === undefined) {
     return { outcome: "unavailable" as const, message: `This file has no ${side} changes anymore.` }

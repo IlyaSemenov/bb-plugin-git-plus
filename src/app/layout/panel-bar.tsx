@@ -17,6 +17,7 @@ import {
   zoomDiff,
 } from "../preferences"
 import { toShortcutTitle } from "../shortcuts"
+import { ToggleButton } from "../toggle-button"
 import { WithTooltip } from "../with-tooltip"
 
 import { type Layout, layoutKey, toTallRows } from "./layout"
@@ -54,8 +55,6 @@ const wideLayoutGlyph = (
     <path d="M9 3v18M3 12h6" />
   </svg>
 )
-
-const wideLayoutLabel = "Lists beside the diff"
 
 /** The toggles of the diff view, with their icons. */
 const toggles: readonly { option: DiffViewOption; icon: ReactNode; label: string }[] = [
@@ -155,41 +154,23 @@ export function PanelBar({
       ) : (
         <>
           {toggles.map(({ option, icon, label }) => (
-            <WithTooltip
+            <ToggleButton
               key={option}
-              text={toShortcutTitle(label, diffViewKeys[option].toUpperCase())}
-            >
-              <button
-                type="button"
-                tabIndex={-1}
-                aria-label={label}
-                aria-pressed={preferences[option]}
-                onMouseDown={keepFocus}
-                onClick={toClickHandler(() => toggleDiffView(option))}
-                className={`flex size-5 cursor-pointer items-center justify-center rounded hover:bg-state-hover ${
-                  preferences[option] ? "bg-state-hover text-foreground" : "text-muted-foreground"
-                }`}
-              >
-                {icon}
-              </button>
-            </WithTooltip>
+              label={label}
+              shortcut={diffViewKeys[option].toUpperCase()}
+              icon={icon}
+              isPressed={preferences[option]}
+              onClick={toClickHandler(() => toggleDiffView(option))}
+            />
           ))}
           <span className="w-2" />
-          <WithTooltip text={toShortcutTitle(wideLayoutLabel, layoutKey.toUpperCase())}>
-            <button
-              type="button"
-              tabIndex={-1}
-              aria-label={wideLayoutLabel}
-              aria-pressed={!isHandle}
-              onMouseDown={keepFocus}
-              onClick={toClickHandler(onToggleLayout)}
-              className={`flex size-5 cursor-pointer items-center justify-center rounded hover:bg-state-hover ${
-                isHandle ? "text-muted-foreground" : "bg-state-hover text-foreground"
-              }`}
-            >
-              {wideLayoutGlyph}
-            </button>
-          </WithTooltip>
+          <ToggleButton
+            label="Lists beside the diff"
+            shortcut={layoutKey.toUpperCase()}
+            icon={wideLayoutGlyph}
+            isPressed={!isHandle}
+            onClick={toClickHandler(onToggleLayout)}
+          />
           <span className="w-2" />
           {zooms.map(({ zoom, icon, label }) => (
             <WithTooltip key={zoom} text={toShortcutTitle(label, diffZoomKeys[zoom][0] ?? "")}>

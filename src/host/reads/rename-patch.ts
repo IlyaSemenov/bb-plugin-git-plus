@@ -1,4 +1,4 @@
-// Picks one rename out of the patch that git prints for both of its paths, as the patch arrives.
+// The patches of renames: picks one out of the patch that git prints for both of its paths, as the patch arrives, and writes that of a rename without changes.
 
 import { createByteSink } from "../byte-sink"
 
@@ -27,6 +27,17 @@ export function quoteGitPath(path: string) {
     char => escapes[char] ?? `\\${char.charCodeAt(0).toString(8).padStart(3, "0")}`,
   )
   return `"${quoted}"`
+}
+
+/** Returns the patch that git prints for a rename of `from` to `to` without changes. */
+export function toExactRenamePatch(from: string, to: string) {
+  return [
+    `diff --git ${quoteGitPath(`a/${from}`)} ${quoteGitPath(`b/${to}`)}`,
+    "similarity index 100%",
+    `rename from ${quoteGitPath(from)}`,
+    `rename to ${quoteGitPath(to)}`,
+    "",
+  ].join("\n")
 }
 
 /** The result of picking a rename: its patch, a patch over the budget, or none when git did not pair the paths. */

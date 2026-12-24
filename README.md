@@ -48,6 +48,9 @@ bb does not watch some paths, such as `node_modules/` and `.cache/`: an edit of 
 Turn on periodic refresh in [Settings](#settings) to check for such edits every 10 seconds.
 A partly staged file appears in both lists, and each list shows its own part of the change.
 
+A file that the agent moved or renamed appears in Unstaged as one renamed file, and its diff shows only the edits.
+To review or stage the old and new paths separately, press <kbd>R</kbd> or click the button beside Unstaged.
+
 Select several entries to review or move them together.
 <kbd>Shift</kbd> with <kbd>↑</kbd> <kbd>↓</kbd> <kbd>Home</kbd> <kbd>End</kbd> or a click selects a range, <kbd>⌘</kbd>-click (<kbd>Ctrl</kbd>-click on Windows and Linux) adds or removes an entry, and <kbd>⌘A</kbd> (<kbd>Ctrl+A</kbd>) selects the whole list.
 A selected directory includes all changes inside it.
@@ -62,12 +65,13 @@ In Unstaged or Staged:
 - <kbd>⌘C</kbd> (<kbd>Ctrl+C</kbd> on Windows and Linux) copies the paths of the selected files, or of the directories when only directories are selected.
 - <kbd>Esc</kbd> moves the focus to the thread's message box.
 
-These keys also work in [Log](#log) and after a click in the diff:
+These keys also work after a click in the diff and, except for <kbd>R</kbd>, in [Log](#log):
 
 - <kbd>L</kbd> switches between Changes and Log.
 - <kbd>⌘Enter</kbd> (<kbd>Ctrl+Enter</kbd> on Windows and Linux) opens the [commit panel](#commit).
 - <kbd>W</kbd>, <kbd>U</kbd>, and <kbd>N</kbd> toggle line wrapping, the side-by-side view, and line numbers of the diff.
 - <kbd>-</kbd> and <kbd>=</kbd> make the diff's text smaller and larger, and <kbd>0</kbd> restores its size.
+- <kbd>R</kbd> toggles between showing moved files as renamed and listing their old and new paths separately.
 - <kbd>F</kbd> switches between the lists above the diff and the lists beside it, until the tab turns from narrow to wide or back, such as when bb's panel enters or leaves full screen.
 - <kbd>Space</kbd> and <kbd>Page Down</kbd> scroll the diff down by a page, <kbd>Shift+Space</kbd> and <kbd>Page Up</kbd> up.
 

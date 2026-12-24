@@ -82,8 +82,8 @@ export function useLayout(reviewKey: string, fittingLayout: Layout | null) {
   return { layout, toggleLayout }
 }
 
-/** The narrowest a list gets, which fits its header with a truncated title and a count of five digits. */
-const minListWidth = "6rem"
+/** The narrowest a list gets, which fits its header with a truncated title, a count of five digits, and a button. */
+const minListWidth = "7.75rem"
 
 /** Two tracks that give the first `share` of the room, the rest to the second, but neither less than its minimum. */
 function toShareTracks(share: number, firstMin: string, secondMin: string) {

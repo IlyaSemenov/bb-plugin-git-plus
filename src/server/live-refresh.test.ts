@@ -65,9 +65,9 @@ async function startRefresh(
 /** The tags of the status and diff reads of `environmentId`, as their contract declares them. */
 function toReadTags(environmentId: string) {
   return {
-    status: serverContract.status.tags!({ environmentId }, undefined as never),
+    status: serverContract.status.tags!({ environmentId, pairRenames: true }, undefined as never),
     diff: serverContract.diff.tags!(
-      { environmentId, side: "unstaged", paths: ["a"] },
+      { environmentId, side: "unstaged", paths: ["a"], renames: [] },
       undefined as never,
     ),
   }
@@ -115,7 +115,10 @@ describe("refreshOnWorkspaceChanges", () => {
     test("does not poll by default", async () => {
       vi.useFakeTimers()
       const { producers, rpc } = await startRefresh()
-      producers.status!({ input: { environmentId: "env" } }, new AbortController().signal)
+      producers.status!(
+        { input: { environmentId: "env", pairRenames: true } },
+        new AbortController().signal,
+      )
       expect(isRefreshedAfterInterval(rpc)).toBe(false)
     })
 
@@ -123,7 +126,7 @@ describe("refreshOnWorkspaceChanges", () => {
       vi.useFakeTimers()
       const { producers, rpc } = await startRefresh({ pollWhileOpen: true })
       const watch = new AbortController()
-      producers.status!({ input: { environmentId: "env" } }, watch.signal)
+      producers.status!({ input: { environmentId: "env", pairRenames: true } }, watch.signal)
       expect([isRefreshedAfterInterval(rpc), isRefreshedAfterInterval(rpc)]).toEqual([true, true])
       watch.abort()
       expect(isRefreshedAfterInterval(rpc)).toBe(false)
@@ -132,7 +135,10 @@ describe("refreshOnWorkspaceChanges", () => {
     test("follows the setting while an environment is watched", async () => {
       vi.useFakeTimers()
       const { producers, rpc, setPollWhileOpen } = await startRefresh()
-      producers.status!({ input: { environmentId: "env" } }, new AbortController().signal)
+      producers.status!(
+        { input: { environmentId: "env", pairRenames: true } },
+        new AbortController().signal,
+      )
       setPollWhileOpen(true)
       expect(isRefreshedAfterInterval(rpc)).toBe(true)
       setPollWhileOpen(false)
